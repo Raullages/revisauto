@@ -13,6 +13,8 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ label, error, className, id, ...props }, ref) => {
     const inputId = id || props.name;
+    const errorId = inputId && error ? `${inputId}-error` : undefined;
+    const describedBy = [props["aria-describedby"], errorId].filter(Boolean).join(" ") || undefined;
     const isPasswordField = props.type === "password";
     const [showPassword, setShowPassword] = useState(false);
     const inputType = isPasswordField ? (showPassword ? "text" : "password") : props.type;
@@ -40,6 +42,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               className,
             )}
             {...props}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
             type={inputType}
           />
           {isPasswordField && (
@@ -54,7 +58,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           )}
         </div>
         {error && (
-          <p className="mt-1 text-xs text-red-500 dark:text-red-400">{error}</p>
+          <p id={errorId} role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>
         )}
       </div>
     );

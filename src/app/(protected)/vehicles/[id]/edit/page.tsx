@@ -44,29 +44,16 @@ export default function EditVehiclePage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl">
-      <div className="mb-6">
-        <Link
-          href={`/vehicles/${vehicle.id}`}
-          className="mb-2 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-        >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
-          Voltar
-        </Link>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Editar veículo</h1>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          {vehicle.brand} {vehicle.model} ({vehicle.year})
-        </p>
-      </div>
-
-      <VehicleForm
-        defaultValues={vehicle}
-        onSubmit={handleSubmit}
-        loading={isPending}
-        submitLabel="Salvar alterações"
-      />
-    </div>
+    <VehicleForm
+      title="Editar veículo"
+      subtitle={`${vehicle.brand} ${vehicle.model} (${vehicle.year})`}
+      backHref={`/vehicles/${vehicle.id}`}
+      backLabel="Voltar para o veículo"
+      cancelHref={`/vehicles/${vehicle.id}`}
+      defaultValues={vehicle}
+      onSubmit={handleSubmit}
+      loading={isPending}
+      submitLabel="Salvar alterações"
+    />
   );
 }

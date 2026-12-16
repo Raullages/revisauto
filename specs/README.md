@@ -123,12 +123,14 @@ Specs adicionais de backlog:
 - `backlog/implementar-push-notifications.md`
 - `backlog/historico-notificacoes-ui.md`
 - `backlog/ajustar-lembrete-localizacao.md`
+- `backlog/pessoauto-oficina.md`
 
 Melhorias adicionais:
 
 - `improvements/observabilidade-fluxos-criticos.md`
 - `improvements/revisar-envs-e-segredos.md`
 - `improvements/melhorar-onboarding-first-run.md`
+- `improvements/segunda-limpeza-docs-legadas.md`
 
 Specs de QA e operacao:
 
@@ -156,6 +158,7 @@ Itens com impacto forte em confianca do produto, onboarding e sustentacao tecnic
 - `improvements/observabilidade-fluxos-criticos.md`
 - `improvements/melhorar-readme.md`
 - `improvements/melhorar-onboarding-first-run.md`
+- `improvements/segunda-limpeza-docs-legadas.md`
 - `backlog/ajustar-lembrete-localizacao.md`
 
 ### Media
@@ -172,6 +175,7 @@ Itens importantes para aprofundar valor de produto e melhorar a experiencia prem
 Itens valiosos, mas menos urgentes para estabilizacao e readiness inicial.
 
 - `backlog/implementar-brasil-api-fipe.md`
+- `backlog/pessoauto-oficina.md`
 
 ## Ordem Sugerida De Execucao
 

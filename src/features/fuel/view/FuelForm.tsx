@@ -1,6 +1,7 @@
 "use client";
 
-import { Controller, useForm } from "react-hook-form";
+import { useEffect, useRef } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { fuelSchema, type FuelFormData } from "../model/schemas";
 import { useVehicles } from "@/features/vehicles/viewmodel/useVehicles";
@@ -40,6 +41,7 @@ export function FuelForm({
     control,
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<FuelFormData>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -66,8 +68,25 @@ export function FuelForm({
           is_full_tank: true,
           gas_station: "",
           notes: "",
-        },
+    },
   });
+
+  const watchedVehicleId = useWatch({ control, name: "vehicle_id" });
+  const previousVehicleId = useRef(watchedVehicleId);
+  const selectedVehicle = vehicles?.find((vehicle) => vehicle.id === watchedVehicleId);
+
+  useEffect(() => {
+    if (!watchedVehicleId || watchedVehicleId === previousVehicleId.current) return;
+
+    const vehicle = vehicles?.find((item) => item.id === watchedVehicleId);
+    if (!vehicle) return;
+
+    previousVehicleId.current = watchedVehicleId;
+    setValue("odometer_km", vehicle.current_km, {
+      shouldDirty: false,
+      shouldValidate: true,
+    });
+  }, [setValue, vehicles, watchedVehicleId]);
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -99,26 +118,33 @@ export function FuelForm({
           {...register("date")}
         />
 
-        <Controller
-          control={control}
-          name="odometer_km"
-          render={({ field }) => (
-            <Input
-              label="KM (hodômetro) *"
-              type="text"
-              inputMode="numeric"
-              placeholder="Ex: 50.000"
-              error={errors.odometer_km?.message}
-              value={formatIntegerInput(field.value)}
-              onChange={(event) => {
-                field.onChange(parseIntegerInput(event.target.value) as unknown as number);
-              }}
-              onBlur={field.onBlur}
-              name={field.name}
-              ref={field.ref}
-            />
+        <div>
+          <Controller
+            control={control}
+            name="odometer_km"
+            render={({ field }) => (
+              <Input
+                label="KM (hodômetro) *"
+                type="text"
+                inputMode="numeric"
+                placeholder="Ex: 50.000"
+                error={errors.odometer_km?.message}
+                value={formatIntegerInput(field.value)}
+                onChange={(event) => {
+                  field.onChange(parseIntegerInput(event.target.value) as unknown as number);
+                }}
+                onBlur={field.onBlur}
+                name={field.name}
+                ref={field.ref}
+              />
+            )}
+          />
+          {selectedVehicle && (
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              KM atual cadastrado: {selectedVehicle.current_km.toLocaleString("pt-BR")} km
+            </p>
           )}
-        />
+        </div>
 
         <Input
           label="Litros *"

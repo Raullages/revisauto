@@ -243,7 +243,7 @@ Resumo do que hoje esta tratado em specs:
 - ❌ OCR / IA
 - ❌ Integração FIPE
 - ❌ Integração CRLV
-- ❌ Gestão de oficinas
+- ⚠️ Gestão de oficinas completa / ERP de oficina
 - ❌ Gestão de frotas
 - ❌ Multiempresa
 - ❌ React Native

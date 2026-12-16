@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFuelLogs } from "@/features/fuel/viewmodel/useFuel";
 import { useVehicles } from "@/features/vehicles/viewmodel/useVehicles";
@@ -283,11 +284,12 @@ export default function FuelPage() {
       ) : (
         <div className="space-y-3">
           {filtered.map((f) => (
-            <Card
+            <Link
               key={f.id}
-              className="cursor-pointer hover:shadow-md transition-shadow"
-              onClick={() => router.push(`/fuel/${f.id}`)}
+              href={`/fuel/${f.id}`}
+              className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900"
             >
+            <Card className="transition-shadow hover:shadow-md">
               <CardBody>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
@@ -323,6 +325,7 @@ export default function FuelPage() {
                 </div>
               </CardBody>
             </Card>
+            </Link>
           ))}
         </div>
       )}

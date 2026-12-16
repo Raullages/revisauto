@@ -148,10 +148,10 @@ export default function VehicleDetailPage() {
           {fuelLogs && fuelLogs.length > 0 ? (
             <div className="space-y-2">
               {fuelLogs.slice(0, 5).map((f) => (
-                <div
+                <Link
                   key={f.id}
-                  onClick={() => router.push(`/fuel/${f.id}`)}
-                  className="flex cursor-pointer items-center justify-between rounded-lg p-2 hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                  href={`/fuel/${f.id}`}
+                  className="flex items-center justify-between rounded-lg p-2 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:bg-gray-700/50"
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-gray-900 dark:text-white">
@@ -168,7 +168,7 @@ export default function VehicleDetailPage() {
                   <p className="text-sm font-semibold text-gray-900 dark:text-white shrink-0 ml-2">
                     {formatCurrency(f.total_cost)}
                   </p>
-                </div>
+                </Link>
               ))}
               {fuelLogs.length > 5 && (
                 <Link
