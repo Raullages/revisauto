@@ -28,13 +28,13 @@ const colorSwatches: Record<string, string> = {
   amarelo: "#e6b642",
 };
 
-function colorSwatch(color: string | null) {
+export function getVehicleColorSwatch(color: string | null) {
   if (!color) return "#cbd5e1";
   if (/^(#|rgb\(|hsl\()/i.test(color)) return color;
   return colorSwatches[color.trim().toLowerCase()] ?? "#cbd5e1";
 }
 
-function VehiclePhotoFallback({ vehicle, layout }: { vehicle: Vehicle; layout: VehicleCardLayout }) {
+export function VehiclePhotoFallback({ vehicle, layout }: { vehicle: Vehicle; layout: VehicleCardLayout }) {
   return (
     <div
       role="img"
@@ -80,7 +80,7 @@ function VehicleFact({
       ) : (
         <span
           className={cn("shrink-0 rounded-[9px] border border-slate-200 dark:border-slate-600", layout === "featured" ? "h-7 w-7 md:h-9 md:w-9" : "h-5 w-5 md:h-7 md:w-7")}
-          style={{ backgroundColor: colorSwatch(color ?? null) }}
+          style={{ backgroundColor: getVehicleColorSwatch(color ?? null) }}
           aria-hidden="true"
         />
       )}

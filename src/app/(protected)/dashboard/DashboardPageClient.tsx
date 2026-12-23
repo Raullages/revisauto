@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -10,6 +11,7 @@ import {
   CircleGauge,
   Crown,
   Fuel,
+  Grid2X2,
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
@@ -49,115 +51,71 @@ function formatMaintenanceMeta(date?: string | null, km?: number | null) {
   return parts.join(" · ");
 }
 
-function VehicleHero({ vehicle }: { vehicle?: Vehicle }) {
+function VehiclePicker({
+  vehicles,
+  selectedVehicleId,
+  totalPending,
+  totalAlerts,
+  onSelect,
+}: {
+  vehicles: Vehicle[];
+  selectedVehicleId: string | null;
+  totalPending: number;
+  totalAlerts: number;
+  onSelect: (id: string | null) => void;
+}) {
+  const allSelected = selectedVehicleId === null;
+
   return (
-    <>
-      <section className="relative mt-6 hidden min-h-[276px] overflow-hidden rounded-[22px] bg-[#dceafa] dark:bg-[#182b43] md:block">
-        <div aria-hidden="true" className="absolute inset-y-0 right-0 w-[52%] bg-[#d6e6f7] dark:bg-[#203953]" />
-        <div className="relative z-10 flex min-h-[276px] max-w-[62%] flex-col justify-center px-9 py-7 lg:px-10">
-          <p className="text-sm font-bold uppercase tracking-[0.035em] text-blue-700 dark:text-blue-300">
-            Minha garagem
-          </p>
-          {vehicle ? (
-            <>
-              <h2 className="mt-4 text-[2.35rem] font-bold leading-[1.08] tracking-[-0.025em] text-[#101d35] dark:text-white lg:text-[2.65rem]">
-                {vehicle.brand} {vehicle.model}
-              </h2>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Link
-                  href="/fuel/new"
-                  className="inline-flex min-h-[50px] items-center gap-3 rounded-[13px] bg-blue-600 px-5 text-[15px] font-semibold text-white shadow-[0_4px_10px_rgba(0,73,190,0.16)] transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:bg-blue-500 dark:hover:bg-blue-600"
-                >
-                  <Fuel className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
-                  Registrar abastecimento
-                </Link>
-                <Link
-                  href="/maintenances/new"
-                  className="inline-flex min-h-[50px] items-center gap-3 rounded-[13px] border border-[#d3dfed] bg-white px-5 text-[15px] font-semibold text-[#17243a] shadow-[0_3px_8px_rgba(16,39,73,0.08)] transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
-                >
-                  <Wrench className="h-5 w-5" strokeWidth={2.2} aria-hidden="true" />
-                  Registrar manutenção
-                </Link>
-              </div>
-            </>
-          ) : (
-            <>
-              <h2 className="mt-4 text-[2.35rem] font-bold leading-[1.08] tracking-[-0.025em] text-[#101d35] dark:text-white lg:text-[2.65rem]">
-                Sua garagem começa aqui
-              </h2>
-              <Link href="/vehicles/new" className="mt-7 inline-flex min-h-[50px] w-fit items-center rounded-[13px] bg-blue-600 px-5 font-semibold text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2">
-                Cadastrar veículo
-              </Link>
-            </>
+    <section aria-label="Selecionar veículo" className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-bold text-[#101d35] dark:text-white md:text-lg">Veículos</h2>
+        <Link href="/vehicles/new" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-blue-600 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-400">
+          + Adicionar
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <button
+          type="button"
+          aria-pressed={allSelected}
+          onClick={() => onSelect(null)}
+          className={cn(
+            "flex min-h-[104px] min-w-0 flex-col items-start rounded-[16px] border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0b1422] sm:p-4",
+            allSelected ? "border-blue-500 bg-blue-50 dark:border-blue-500 dark:bg-blue-950/40" : "border-[#d5dfec] bg-white hover:border-blue-200 hover:bg-blue-50/40 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600 dark:hover:bg-slate-800",
           )}
-        </div>
-      </section>
+        >
+          <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl", allSelected ? "bg-blue-600 text-white dark:bg-blue-500" : "bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300")}><Grid2X2 className="h-5 w-5" aria-hidden="true" /></span>
+          <span className="mt-2 block truncate text-sm font-bold text-[#101d35] dark:text-white">Visão geral</span>
+          <span className="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">{vehicles.length} veículo{vehicles.length === 1 ? "" : "s"} · {totalPending} pendente{totalPending === 1 ? "" : "s"} · {totalAlerts} alerta{totalAlerts === 1 ? "" : "s"}</span>
+        </button>
 
-      <section className="overflow-hidden rounded-[20px] border border-[#d5dfec] bg-white dark:border-slate-700 dark:bg-slate-900 md:hidden">
-        <div aria-hidden="true" className="aspect-[1.55] w-full bg-[#dceafa] dark:bg-[#203953]" />
-        <div className="px-5 pb-4 pt-4">
-          {vehicle ? (
-            <>
-              <h2 className="text-[1.7rem] font-bold leading-tight tracking-[-0.025em] text-[#101d35] dark:text-white">
-                {vehicle.brand} {vehicle.model}
-              </h2>
-              <p className="mt-1 text-lg font-medium text-slate-500 dark:text-slate-400">{vehicle.year}</p>
-
-              <dl className="mt-4 grid grid-cols-2 border-t border-[#dbe3ed] dark:border-slate-700">
-                <div className="flex min-w-0 items-center gap-3 border-b border-r border-[#dbe3ed] py-3 pr-3 dark:border-slate-700">
-                  <CarFront className="h-7 w-7 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-                  <div className="min-w-0">
-                    <dt className="text-sm text-slate-500 dark:text-slate-400">Placa</dt>
-                    <dd className="truncate text-lg font-bold uppercase text-[#101d35] dark:text-white">{vehicle.plate || "—"}</dd>
-                  </div>
-                </div>
-                <div className="flex min-w-0 items-center gap-3 border-b border-[#dbe3ed] py-3 pl-3 dark:border-slate-700">
-                  <CircleGauge className="h-7 w-7 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-                  <div className="min-w-0">
-                    <dt className="text-sm text-slate-500 dark:text-slate-400">Quilometragem</dt>
-                    <dd className="truncate text-lg font-bold text-[#101d35] dark:text-white">{vehicle.current_km.toLocaleString("pt-BR")} km</dd>
-                  </div>
-                </div>
-                <div className="flex min-w-0 items-center gap-3 border-r border-[#dbe3ed] py-3 pr-3 dark:border-slate-700">
-                  <Fuel className="h-7 w-7 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
-                  <div className="min-w-0">
-                    <dt className="text-sm text-slate-500 dark:text-slate-400">Combustível</dt>
-                    <dd className="truncate text-lg font-bold capitalize text-[#101d35] dark:text-white">{vehicle.fuel || "—"}</dd>
-                  </div>
-                </div>
-                <div className="flex min-w-0 items-center gap-3 py-3 pl-3">
-                  <span
-                    className="h-7 w-7 shrink-0 rounded-lg border border-slate-200 bg-slate-300 dark:border-slate-600 dark:bg-slate-500"
-                    style={vehicle.color ? { backgroundColor: vehicle.color } : undefined}
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <dt className="text-sm text-slate-500 dark:text-slate-400">Cor</dt>
-                    <dd className="truncate text-lg font-bold text-[#101d35] dark:text-white">{vehicle.color || "—"}</dd>
-                  </div>
-                </div>
-              </dl>
-
-              <Link
-                href={`/vehicles/${vehicle.id}`}
-                className="mt-2 inline-flex min-h-11 items-center gap-2 border-t border-[#dbe3ed] pt-2 text-lg font-semibold text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 dark:text-blue-400"
-              >
-                Ver detalhes <ArrowRight className="h-5 w-5" aria-hidden="true" />
-              </Link>
-            </>
-          ) : (
-            <div className="py-1">
-              <h2 className="text-xl font-bold text-[#101d35] dark:text-white">Nenhum veículo cadastrado</h2>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Cadastre seu veículo para acompanhar manutenções e abastecimentos.</p>
-              <Link href="/vehicles/new" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-blue-600 px-4 font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-                Cadastrar veículo
-              </Link>
-            </div>
-          )}
-        </div>
-      </section>
-    </>
+        {vehicles.map((vehicle) => {
+          const selected = selectedVehicleId === vehicle.id;
+          return (
+            <button
+              key={vehicle.id}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onSelect(vehicle.id)}
+              className={cn(
+                "flex min-h-[104px] min-w-0 flex-col items-start rounded-[16px] border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0b1422] sm:p-4",
+                selected ? "border-blue-500 bg-blue-50 dark:border-blue-500 dark:bg-blue-950/40" : "border-[#d5dfec] bg-white hover:border-blue-200 hover:bg-blue-50/40 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600 dark:hover:bg-slate-800",
+              )}
+            >
+              <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl", selected ? "bg-blue-600 text-white dark:bg-blue-500" : "bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300")}><CarFront className="h-5 w-5" aria-hidden="true" /></span>
+              <span className="mt-2 block w-full truncate text-sm font-bold text-[#101d35] dark:text-white">{vehicle.brand} {vehicle.model}</span>
+              <span className="mt-0.5 block w-full truncate text-xs text-slate-500 dark:text-slate-400">{vehicle.year}{vehicle.plate ? ` · ${vehicle.plate.toUpperCase()}` : ""}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
+}
+
+function VehiclePickerSkeleton() {
+  return <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-label="Carregando veículos">{[0, 1, 2, 3].map((item) => <div key={item} className="h-[104px] animate-pulse rounded-[16px] border border-[#d5dfec] bg-white dark:border-slate-700 dark:bg-slate-900" />)}</div>;
 }
 
 function MaintenanceAttention({ item }: { item: AttentionItem }) {
@@ -269,21 +227,26 @@ const recentItemsFrom = (data: DashboardData) =>
   data.recentMaintenances.slice(0, 3);
 
 export default function DashboardPageClient() {
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const { data: plan, isLoading: loadingPlan } = useCurrentPlan();
-  const { data, isLoading } = useDashboard();
-  const { data: fuelStats } = useFuelStats();
+  const { data: overviewData, isLoading: overviewLoading } = useDashboard();
   const { data: vehicles, isLoading: loadingVehicles } = useVehicles();
-  const vehicle = vehicles?.[0];
+  const vehicleList = vehicles ?? [];
+  const selectedVehicle = vehicleList.find((item) => item.id === selectedVehicleId);
+  const selectedId = selectedVehicle?.id;
+  const { data: selectedData, isLoading: selectedLoading } = useDashboard(selectedId);
+  const { data: fuelStats } = useFuelStats(selectedId);
+  const data = selectedVehicle ? selectedData : overviewData;
   const isPremium = isPremiumTier(plan?.subscription_tier);
-  const isLoadingDashboard = isLoading || loadingPlan || loadingVehicles;
+  const isLoadingDashboard = overviewLoading || loadingPlan || loadingVehicles || Boolean(selectedVehicle && selectedLoading);
   const attentionItems = data ? attentionItemsFrom(data) : [];
   const recentItems = data ? recentItemsFrom(data) : [];
 
-  const metrics: MetricItem[] = [
-    { label: "Veículos", value: data?.totalVehicles ?? "—", icon: CarFront, tone: "blue" },
-    { label: "Manutenções pendentes", value: data?.pendingCount ?? "—", icon: Wrench, tone: "amber" },
-    { label: "Alertas ativos", value: data?.alertCount ?? "—", icon: AlertTriangle, tone: "red" },
-  ];
+  const scopedMetrics: MetricItem[] = selectedVehicle && data ? [
+    { label: "Manutenções", value: data.totalMaintenances, icon: Wrench, tone: "blue" },
+    { label: "Pendentes", value: data.pendingCount, icon: Clock3, tone: "amber" },
+    { label: "Alertas ativos", value: data.alertCount, icon: AlertTriangle, tone: "red" },
+  ] : [];
 
   const premiumMetrics: MetricItem[] = [
     { label: "Gastos do mês", value: formatCurrency(data?.monthlySpending ?? 0), icon: CircleGauge, tone: "blue" },
@@ -295,17 +258,20 @@ export default function DashboardPageClient() {
   ];
 
   const mobileActions = [
-    { href: "/fuel/new", label: "Abastecimento", icon: Fuel, variant: "primary" as const },
-    { href: "/maintenances/new", label: "Manutenção", icon: Wrench, variant: "secondary" as const },
+    ...(vehicleList.length === 0
+      ? [{ href: "/vehicles/new", label: "Cadastrar veículo", icon: CarFront, variant: "primary" as const }]
+      : [
+          { href: selectedVehicle ? `/fuel/new?vehicleId=${encodeURIComponent(selectedVehicle.id)}` : "/fuel/new", label: "Abastecimento", icon: Fuel, variant: "primary" as const },
+          { href: "/maintenances/new", label: "Manutenção", icon: Wrench, variant: "secondary" as const },
+        ]),
   ];
 
   if (isLoadingDashboard) {
     return (
       <div className="space-y-5 pb-[5.25rem] md:space-y-[22px] md:pb-0">
         <h1 className="text-3xl font-bold tracking-tight text-[#101d35] dark:text-white md:hidden">Dashboard</h1>
-        <div className="hidden h-[276px] animate-pulse rounded-[22px] bg-[#dceafa] dark:bg-slate-800 md:block" />
-        <div className="aspect-[1.55] animate-pulse rounded-[20px] bg-[#dceafa] dark:bg-slate-800 md:hidden" />
-        <MetricStrip items={metrics} />
+        <VehiclePickerSkeleton />
+        <div className="h-28 animate-pulse rounded-[18px] border border-[#d5dfec] bg-white dark:border-slate-700 dark:bg-slate-900" />
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="h-64 animate-pulse rounded-[18px] border border-[#d5dfec] bg-white dark:border-slate-700 dark:bg-slate-900" />
           <div className="h-64 animate-pulse rounded-[18px] border border-[#d5dfec] bg-white dark:border-slate-700 dark:bg-slate-900" />
@@ -322,12 +288,27 @@ export default function DashboardPageClient() {
       <div className="md:hidden">
         <h1 className="text-[2rem] font-bold leading-tight tracking-[-0.025em] text-[#101d35] dark:text-white">Dashboard</h1>
         <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
-          {vehicle ? `${vehicles?.length ?? 0} veículo${vehicles?.length === 1 ? "" : "s"} cadastrado${vehicles?.length === 1 ? "" : "s"}` : "Visão geral dos seus veículos"}
+          {selectedVehicle ? `${selectedVehicle.brand} ${selectedVehicle.model}` : `${vehicleList.length} veículo${vehicleList.length === 1 ? "" : "s"} na visão geral`}
         </p>
       </div>
 
-      <VehicleHero vehicle={vehicle} />
-      <MetricStrip items={metrics} />
+      <VehiclePicker
+        vehicles={vehicleList}
+        selectedVehicleId={selectedVehicle?.id ?? null}
+        totalPending={overviewData?.pendingCount ?? 0}
+        totalAlerts={overviewData?.alertCount ?? 0}
+        onSelect={setSelectedVehicleId}
+      />
+
+      {vehicleList.length > 0 && <div className="hidden justify-end gap-3 md:flex">
+        <Link
+          href={selectedVehicle ? `/fuel/new?vehicleId=${encodeURIComponent(selectedVehicle.id)}` : "/fuel/new"}
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:bg-blue-500 dark:hover:bg-blue-600"
+        ><Fuel className="h-4 w-4" aria-hidden="true" /> Registrar abastecimento</Link>
+        <Link href="/maintenances/new" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#c7d3e2] bg-white px-4 text-sm font-semibold text-[#14213a] transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"><Wrench className="h-4 w-4" aria-hidden="true" /> Registrar manutenção</Link>
+      </div>}
+
+      {selectedVehicle && <MetricStrip items={scopedMetrics} />}
 
       {isPremium && <MetricStrip items={premiumMetrics} compact className="grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" />}
 

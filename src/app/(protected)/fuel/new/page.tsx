@@ -12,12 +12,14 @@ export default function NewFuelPage() {
   const searchParams = useSearchParams();
   const { mutateAsync: createFuelLog, isPending } = useCreateFuelLog();
   const openedFromReminder = searchParams.get("source") === "location-reminder";
+  const vehicleId = searchParams.get("vehicleId") || undefined;
+  const returnHref = vehicleId ? `/vehicles/${encodeURIComponent(vehicleId)}` : "/fuel";
 
   const handleSubmit = async (data: FuelFormData) => {
     try {
       await createFuelLog(data);
       toast.success("Abastecimento registrado!");
-      router.push("/fuel");
+      router.push(returnHref);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Erro ao registrar abastecimento");
     }
@@ -32,9 +34,10 @@ export default function NewFuelPage() {
       )}
       <FuelForm
         title="Novo abastecimento"
-        backHref="/fuel"
-        backLabel="Voltar para abastecimentos"
-        cancelHref="/fuel"
+        backHref={returnHref}
+        backLabel={vehicleId ? "Voltar para o veículo" : "Voltar para abastecimentos"}
+        cancelHref={returnHref}
+        defaultValues={vehicleId ? { vehicle_id: vehicleId } : undefined}
         onSubmit={handleSubmit}
         loading={isPending}
         submitLabel="Registrar abastecimento"

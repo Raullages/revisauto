@@ -3,10 +3,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { dashboardService } from "../services/dashboard.service";
 
-export function useDashboard() {
+export function useDashboard(vehicleId?: string) {
   return useQuery({
-    queryKey: ["dashboard"],
-    queryFn: () => dashboardService.getData(),
+    queryKey: ["dashboard", { vehicleId }],
+    queryFn: () => dashboardService.getData(vehicleId),
     refetchInterval: 60000,
   });
 }

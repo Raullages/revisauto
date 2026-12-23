@@ -34,6 +34,10 @@ export function Navbar() {
   const isVehicles = pathname === "/vehicles";
   const isMaintenances = pathname === "/maintenances";
   const isFuel = pathname === "/fuel";
+  const isFuelDetail = /^\/fuel\/[^/]+$/.test(pathname) && !["/fuel/new", "/fuel/nearby", "/fuel/calculator", "/fuel/reports"].includes(pathname);
+  const vehicleDetailMatch = pathname !== "/vehicles/new" ? pathname.match(/^\/vehicles\/([^/]+)$/) : null;
+  const isVehicleDetail = Boolean(vehicleDetailMatch);
+  const isMaintenanceDetail = pathname !== "/maintenances/new" && /^\/maintenances\/[^/]+$/.test(pathname);
   const isNearbyFuelStations = pathname === "/fuel/nearby";
   const isProfile = pathname === "/profile";
   const isFuelForm = pathname === "/fuel/new" || /^\/fuel\/[^/]+\/edit$/.test(pathname);
@@ -41,8 +45,14 @@ export function Navbar() {
   const editMaintenanceMatch = pathname.match(/^\/maintenances\/([^/]+)\/edit$/);
   const isVehicleForm = pathname === "/vehicles/new" || Boolean(editVehicleMatch);
   const isMaintenanceForm = pathname === "/maintenances/new" || Boolean(editMaintenanceMatch);
-  const isFormPage = isVehicleForm || isMaintenanceForm || isFuelForm;
-  const formBackHref = isFuelForm
+  const isFormPage = isVehicleForm || isMaintenanceForm || isFuelForm || isVehicleDetail || isMaintenanceDetail || isFuelDetail;
+  const formBackHref = isFuelDetail
+    ? "/fuel"
+    : isMaintenanceDetail
+    ? "/maintenances"
+    : isVehicleDetail
+    ? "/vehicles"
+    : isFuelForm
     ? "/fuel"
     : editVehicleMatch
     ? `/vehicles/${editVehicleMatch[1]}`
@@ -51,7 +61,13 @@ export function Navbar() {
       : isMaintenanceForm
         ? "/maintenances"
         : "/vehicles";
-  const formBackLabel = isFuelForm
+  const formBackLabel = isFuelDetail
+    ? "Voltar para abastecimentos"
+    : isMaintenanceDetail
+    ? "Voltar para manutenções"
+    : isVehicleDetail
+    ? "Voltar para veículos"
+    : isFuelForm
     ? "Voltar para abastecimentos"
     : editVehicleMatch
     ? "Voltar para o veículo"
