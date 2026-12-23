@@ -175,7 +175,7 @@ export function MaintenanceForm({
             description={title === "Editar manutenção" ? "Atualize os dados do serviço de manutenção." : "Registre um serviço de manutenção realizado no veículo."}
             icon={Wrench}
             divided={false}
-            headerAside={<MaintenanceBlueprint className="block h-auto w-[38%] min-w-[92px] max-w-[390px] shrink-0 text-blue-600/85 dark:text-blue-400/90" />}
+            headerAside={<MaintenanceBlueprint className="block h-auto w-[38%] min-w-[92px] max-w-[360px] shrink-0 object-contain" />}
           >
             <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2 md:gap-y-5">
               <div>

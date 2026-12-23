@@ -20,9 +20,11 @@ const tones: Record<MetricTone, string> = {
 export function MetricStrip({
   items,
   className,
+  compact = false,
 }: {
   items: MetricItem[];
   className?: string;
+  compact?: boolean;
 }) {
   return (
     <section aria-label="Resumo do veículo">
@@ -35,6 +37,7 @@ export function MetricStrip({
             key={item.label}
             className={cn(
               "flex min-w-0 flex-col items-start gap-1 px-2.5 py-3 sm:px-4 md:flex-row md:items-center md:gap-5 md:px-7 md:py-5",
+              compact && "md:gap-3 md:px-4",
               index > 0 && "border-l border-[#d8e1ed] dark:border-slate-700",
             )}
           >
@@ -48,7 +51,7 @@ export function MetricStrip({
               <span className="block text-[11px] font-medium leading-tight text-slate-600 dark:text-slate-300 sm:text-sm md:text-base">
                 {item.label}
               </span>
-              <span className="mt-1 block text-xl font-bold leading-none tabular-nums text-[#101d35] dark:text-white md:mt-2 md:text-[2rem]">
+              <span className={cn("mt-1 block text-xl font-bold leading-none tabular-nums text-[#101d35] dark:text-white md:mt-2", compact ? "md:text-2xl" : "md:text-[2rem]")}>
                 {item.value}
               </span>
             </span>

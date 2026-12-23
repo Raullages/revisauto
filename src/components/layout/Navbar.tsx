@@ -33,19 +33,27 @@ export function Navbar() {
   const isDashboard = pathname === "/dashboard";
   const isVehicles = pathname === "/vehicles";
   const isMaintenances = pathname === "/maintenances";
+  const isFuel = pathname === "/fuel";
+  const isNearbyFuelStations = pathname === "/fuel/nearby";
+  const isProfile = pathname === "/profile";
+  const isFuelForm = pathname === "/fuel/new" || /^\/fuel\/[^/]+\/edit$/.test(pathname);
   const editVehicleMatch = pathname.match(/^\/vehicles\/([^/]+)\/edit$/);
   const editMaintenanceMatch = pathname.match(/^\/maintenances\/([^/]+)\/edit$/);
   const isVehicleForm = pathname === "/vehicles/new" || Boolean(editVehicleMatch);
   const isMaintenanceForm = pathname === "/maintenances/new" || Boolean(editMaintenanceMatch);
-  const isFormPage = isVehicleForm || isMaintenanceForm;
-  const formBackHref = editVehicleMatch
+  const isFormPage = isVehicleForm || isMaintenanceForm || isFuelForm;
+  const formBackHref = isFuelForm
+    ? "/fuel"
+    : editVehicleMatch
     ? `/vehicles/${editVehicleMatch[1]}`
     : editMaintenanceMatch
       ? `/maintenances/${editMaintenanceMatch[1]}`
       : isMaintenanceForm
         ? "/maintenances"
         : "/vehicles";
-  const formBackLabel = editVehicleMatch
+  const formBackLabel = isFuelForm
+    ? "Voltar para abastecimentos"
+    : editVehicleMatch
     ? "Voltar para o veículo"
     : editMaintenanceMatch
       ? "Voltar para a manutenção"
@@ -89,6 +97,21 @@ export function Navbar() {
             Manutenções
           </h1>
         )}
+        {isFuel && (
+          <h1 className="hidden text-[2.35rem] font-bold leading-none tracking-[-0.025em] text-[#101d35] dark:text-white md:block">
+            Abastecimentos
+          </h1>
+        )}
+        {isNearbyFuelStations && (
+          <h1 className="hidden text-[2.35rem] font-bold leading-none tracking-[-0.025em] text-[#101d35] dark:text-white md:block">
+            Postos próximos
+          </h1>
+        )}
+        {isProfile && (
+          <h1 className="hidden text-[2.35rem] font-bold leading-none tracking-[-0.025em] text-[#101d35] dark:text-white md:block">
+            Perfil
+          </h1>
+        )}
         {isFormPage && (
           <Link
             href={formBackHref}
@@ -116,6 +139,15 @@ export function Navbar() {
             >
               <Plus className="h-5 w-5" aria-hidden="true" />
               Nova manutenção
+            </Link>
+          )}
+          {isFuel && (
+            <Link
+              href="/fuel/new"
+              className="hidden min-h-[50px] items-center gap-2 rounded-[13px] bg-blue-600 px-5 text-[15px] font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:bg-blue-500 dark:hover:bg-blue-600 md:inline-flex"
+            >
+              <Plus className="h-5 w-5" aria-hidden="true" />
+              Novo abastecimento
             </Link>
           )}
           <div className="relative" ref={menuRef}>

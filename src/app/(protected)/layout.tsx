@@ -10,8 +10,8 @@ import type { ReactNode } from "react";
 
 export default function ProtectedLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const isProtectedForm = pathname === "/vehicles/new" || /^\/vehicles\/[^/]+\/edit$/.test(pathname) || pathname === "/maintenances/new" || /^\/maintenances\/[^/]+\/edit$/.test(pathname);
-  const isWideSurface = pathname === "/dashboard" || pathname === "/vehicles" || pathname === "/maintenances" || isProtectedForm;
+  const isProtectedForm = pathname === "/vehicles/new" || /^\/vehicles\/[^/]+\/edit$/.test(pathname) || pathname === "/maintenances/new" || /^\/maintenances\/[^/]+\/edit$/.test(pathname) || pathname === "/fuel/new" || /^\/fuel\/[^/]+\/edit$/.test(pathname);
+  const isWideSurface = pathname === "/dashboard" || pathname === "/vehicles" || pathname === "/maintenances" || pathname === "/profile" || isProtectedForm;
 
   return (
     <AuthGuard>

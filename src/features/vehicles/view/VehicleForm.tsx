@@ -173,7 +173,7 @@ export function VehicleForm({
             description={title === "Editar veículo" ? "Atualize os dados essenciais do veículo." : "Preencha estes campos para cadastrar o veículo."}
             icon={CarFront}
             divided={false}
-            headerAside={<VehicleBlueprint className="block h-auto w-[38%] min-w-[92px] max-w-[390px] shrink-0 text-blue-600/85 dark:text-blue-400/90" />}
+            headerAside={<VehicleBlueprint className="block h-auto w-[38%] min-w-[92px] max-w-[390px] shrink-0 object-contain" />}
           >
             <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2 md:gap-y-6">
               <Input

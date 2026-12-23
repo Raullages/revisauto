@@ -329,7 +329,7 @@ export default function DashboardPageClient() {
       <VehicleHero vehicle={vehicle} />
       <MetricStrip items={metrics} />
 
-      {isPremium && <MetricStrip items={premiumMetrics} className="grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" />}
+      {isPremium && <MetricStrip items={premiumMetrics} compact className="grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" />}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <SectionPanel title="Atenção agora" href="/maintenances">
