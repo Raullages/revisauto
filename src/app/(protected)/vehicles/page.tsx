@@ -1,134 +1,77 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useVehicles } from "@/features/vehicles/viewmodel/useVehicles";
-import { Button } from "@/components/ui/Button";
-import { Card, CardBody } from "@/components/ui/Card";
+import { CarFront, Plus } from "lucide-react";
+import Link from "next/link";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { CardSkeleton } from "@/components/ui/Skeleton";
+import { MobileActionBar } from "@/components/layout/MobileActionBar";
+import { useVehicles } from "@/features/vehicles/viewmodel/useVehicles";
+import { VehicleCard, VehicleCardSkeleton } from "@/features/vehicles/view/VehicleCard";
 
-const fuelLabels: Record<string, string> = {
-  Gasolina: "Gasolina",
-  Etanol: "Etanol",
-  Flex: "Flex",
-  Diesel: "Diesel",
-  GNV: "GNV",
-  Elétrico: "Elétrico",
-  Híbrido: "Híbrido",
-};
+const newVehicleAction = [
+  { href: "/vehicles/new", label: "Novo veículo", icon: Plus, variant: "primary" as const },
+];
 
 export default function VehiclesPage() {
-  const router = useRouter();
   const { data: vehicles, isLoading } = useVehicles();
-
-  if (isLoading) {
-    return (
-      <div>
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Veículos</h1>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Gerencie seus veículos</p>
-          </div>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[1, 2, 3].map((i) => (
-            <CardSkeleton key={i} />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (!vehicles || vehicles.length === 0) {
-    return (
-      <div>
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Veículos</h1>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Gerencie seus veículos</p>
-          </div>
-        </div>
-        <EmptyState
-          title="Nenhum veículo cadastrado"
-          description="Cadastre seu primeiro veículo para começar"
-          icon={
-            <svg className="h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" />
-            </svg>
-          }
-          action={
-            <Button onClick={() => router.push("/vehicles/new")}>
-              Cadastrar veículo
-            </Button>
-          }
-        />
-      </div>
-    );
-  }
+  const count = vehicles?.length ?? 0;
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Veículos</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            {vehicles.length} veículo{vehicles.length !== 1 ? "s" : ""} cadastrado{vehicles.length !== 1 ? "s" : ""}
-          </p>
+    <div className="min-h-full">
+      <header className="md:hidden">
+        <h1 className="text-[2rem] font-bold leading-tight tracking-[-0.025em] text-[#101d35] dark:text-white">
+          Veículos
+        </h1>
+        <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
+          {isLoading
+            ? "Carregando veículos..."
+            : `${count} veículo${count === 1 ? "" : "s"} cadastrado${count === 1 ? "" : "s"}`}
+        </p>
+      </header>
+
+      {isLoading ? (
+        <div className="mt-5 md:mt-6">
+          <VehicleCardSkeleton layout="featured" />
         </div>
-        <Button onClick={() => router.push("/vehicles/new")}>
-          Novo veículo
-        </Button>
-      </div>
+      ) : count === 0 ? (
+        <div className="mt-5 rounded-[18px] border border-[#d5dfec] bg-white px-5 py-6 dark:border-slate-700 dark:bg-slate-900 md:mt-6 md:py-8">
+          <EmptyState
+            title="Nenhum veículo cadastrado"
+            description="Cadastre seu primeiro veículo para começar"
+            icon={<CarFront className="h-12 w-12" strokeWidth={1.4} aria-hidden="true" />}
+            action={(
+              <Link
+                href="/vehicles/new"
+                className="hidden min-h-12 items-center rounded-xl bg-blue-600 px-5 font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 md:inline-flex"
+              >
+                Cadastrar veículo
+              </Link>
+            )}
+          />
+        </div>
+      ) : (
+        <div className="mt-5 space-y-5 md:mt-6 md:space-y-6">
+          {count === 1 ? (
+            <>
+              <VehicleCard vehicle={vehicles![0]} layout="featured" />
+              <Link
+                href="/vehicles/new"
+                className="hidden h-16 w-full items-center justify-center gap-3 rounded-[17px] border-2 border-dashed border-[#c7d6e9] text-lg font-semibold text-blue-600 transition-colors hover:border-blue-400 hover:bg-blue-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:text-blue-400 dark:hover:border-slate-500 dark:hover:bg-slate-900 md:flex"
+              >
+                <Plus className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
+                Adicionar outro veículo
+              </Link>
+            </>
+          ) : (
+            <div className={`grid grid-cols-1 gap-5 ${count === 2 ? "lg:grid-cols-2" : "lg:grid-cols-2 xl:grid-cols-3"}`}>
+              {vehicles?.map((vehicle) => (
+                <VehicleCard key={vehicle.id} vehicle={vehicle} layout="vertical" />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {vehicles.map((vehicle) => (
-          <Card key={vehicle.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => router.push(`/vehicles/${vehicle.id}`)}>
-            <CardBody>
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400 font-bold text-sm">
-                    {vehicle.brand.charAt(0)}
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-gray-900 dark:text-white">
-                      {vehicle.brand} {vehicle.model}
-                    </h3>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">{vehicle.year}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
-                {vehicle.plate && (
-                  <div className="rounded-md bg-gray-50 px-2 py-1 dark:bg-gray-900">
-                    <span className="text-gray-500 dark:text-gray-400">Placa</span>
-                    <p className="font-medium text-gray-900 dark:text-white uppercase tracking-wider">{vehicle.plate}</p>
-                  </div>
-                )}
-                <div className="rounded-md bg-gray-50 px-2 py-1 dark:bg-gray-900">
-                  <span className="text-gray-500 dark:text-gray-400">KM Atual</span>
-                  <p className="font-medium text-gray-900 dark:text-white">{vehicle.current_km.toLocaleString()}</p>
-                </div>
-                {vehicle.fuel && (
-                  <div className="rounded-md bg-gray-50 px-2 py-1 dark:bg-gray-900">
-                    <span className="text-gray-500 dark:text-gray-400">Combustivel</span>
-                    <p className="font-medium text-gray-900 dark:text-white">{fuelLabels[vehicle.fuel] || vehicle.fuel}</p>
-                  </div>
-                )}
-                {vehicle.color && (
-                  <div className="rounded-md bg-gray-50 px-2 py-1 dark:bg-gray-900">
-                    <span className="text-gray-500 dark:text-gray-400">Cor</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="inline-block h-3 w-3 rounded-full border border-gray-300 dark:border-gray-600" style={{ backgroundColor: vehicle.color }} />
-                      <p className="font-medium text-gray-900 dark:text-white">{vehicle.color}</p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </CardBody>
-          </Card>
-        ))}
-      </div>
+      <MobileActionBar actions={newVehicleAction} framed={false} size="large" />
     </div>
   );
 }

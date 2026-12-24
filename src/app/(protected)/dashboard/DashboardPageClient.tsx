@@ -1,15 +1,42 @@
 "use client";
 
-import { AlertTriangle, ArrowRight, CarFront, CircleGauge, Clock3, Wrench } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { PremiumFeatureGate } from "@/components/billing/PremiumFeatureGate";
-import { useDashboard } from "@/features/dashboard/viewmodel/useDashboard";
+import { useState } from "react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarClock,
+  CarFront,
+  ChartNoAxesColumnIncreasing,
+  Clock3,
+  CircleGauge,
+  Crown,
+  Fuel,
+  Grid2X2,
+  Wrench,
+} from "lucide-react";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { MetricStrip, type MetricItem } from "@/components/ui/MetricStrip";
+import { SectionPanel } from "@/components/ui/SectionPanel";
+import { MobileActionBar } from "@/components/layout/MobileActionBar";
 import { isPremiumTier } from "@/features/billing/model/plans";
 import { useCurrentPlan } from "@/features/billing/viewmodel/useBilling";
+import { useDashboard } from "@/features/dashboard/viewmodel/useDashboard";
 import { useFuelStats } from "@/features/fuel/viewmodel/useFuel";
-import { Card, CardBody, CardHeader } from "@/components/ui/Card";
-import { CardSkeleton } from "@/components/ui/Skeleton";
-import { Button } from "@/components/ui/Button";
+import { useVehicles } from "@/features/vehicles/viewmodel/useVehicles";
+import type { Vehicle } from "@/features/vehicles/model/types";
+import type { DashboardData } from "@/features/dashboard/services/dashboard.service";
+import { MaintenanceCategoryIcon } from "@/features/maintenances/view/MaintenanceCategoryIcon";
+
+type AttentionItem = {
+  id: string;
+  title: string;
+  subtitle: string;
+  href: string;
+  category?: string | null;
+  kind: "urgent" | "upcoming" | "pending";
+  badge: string;
+};
 
 function formatCurrency(value: number) {
   return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -18,523 +45,307 @@ function formatCurrency(value: number) {
 function formatMaintenanceMeta(date?: string | null, km?: number | null) {
   const parts: string[] = [];
 
-  if (date) {
-    parts.push(new Date(date + "T12:00:00").toLocaleDateString("pt-BR"));
-  }
+  if (date) parts.push(new Date(`${date}T12:00:00`).toLocaleDateString("pt-BR"));
+  if (km && km > 0) parts.push(`${km.toLocaleString("pt-BR")} km`);
 
-  if (km && km > 0) {
-    parts.push(`${km.toLocaleString()} km`);
-  }
-
-  return parts.join(" • ");
+  return parts.join(" · ");
 }
 
-export default function DashboardPageClient() {
-  const router = useRouter();
-  const { data: plan, isLoading: loadingPlan } = useCurrentPlan();
-  const { data, isLoading } = useDashboard();
-  const { data: fuelStats } = useFuelStats();
+function VehiclePicker({
+  vehicles,
+  selectedVehicleId,
+  totalPending,
+  totalAlerts,
+  onSelect,
+}: {
+  vehicles: Vehicle[];
+  selectedVehicleId: string | null;
+  totalPending: number;
+  totalAlerts: number;
+  onSelect: (id: string | null) => void;
+}) {
+  const allSelected = selectedVehicleId === null;
 
-  if (isLoading || loadingPlan) {
+  return (
+    <section aria-label="Selecionar veículo" className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-bold text-[#101d35] dark:text-white md:text-lg">Veículos</h2>
+        <Link href="/vehicles/new" className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-blue-600 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-400">
+          + Adicionar
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <button
+          type="button"
+          aria-pressed={allSelected}
+          onClick={() => onSelect(null)}
+          className={cn(
+            "flex min-h-[104px] min-w-0 flex-col items-start rounded-[16px] border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0b1422] sm:p-4",
+            allSelected ? "border-blue-500 bg-blue-50 dark:border-blue-500 dark:bg-blue-950/40" : "border-[#d5dfec] bg-white hover:border-blue-200 hover:bg-blue-50/40 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600 dark:hover:bg-slate-800",
+          )}
+        >
+          <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl", allSelected ? "bg-blue-600 text-white dark:bg-blue-500" : "bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300")}><Grid2X2 className="h-5 w-5" aria-hidden="true" /></span>
+          <span className="mt-2 block truncate text-sm font-bold text-[#101d35] dark:text-white">Visão geral</span>
+          <span className="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">{vehicles.length} veículo{vehicles.length === 1 ? "" : "s"} · {totalPending} pendente{totalPending === 1 ? "" : "s"} · {totalAlerts} alerta{totalAlerts === 1 ? "" : "s"}</span>
+        </button>
+
+        {vehicles.map((vehicle) => {
+          const selected = selectedVehicleId === vehicle.id;
+          return (
+            <button
+              key={vehicle.id}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onSelect(vehicle.id)}
+              className={cn(
+                "flex min-h-[104px] min-w-0 flex-col items-start rounded-[16px] border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0b1422] sm:p-4",
+                selected ? "border-blue-500 bg-blue-50 dark:border-blue-500 dark:bg-blue-950/40" : "border-[#d5dfec] bg-white hover:border-blue-200 hover:bg-blue-50/40 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600 dark:hover:bg-slate-800",
+              )}
+            >
+              <span className={cn("flex h-9 w-9 items-center justify-center rounded-xl", selected ? "bg-blue-600 text-white dark:bg-blue-500" : "bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300")}><CarFront className="h-5 w-5" aria-hidden="true" /></span>
+              <span className="mt-2 block w-full truncate text-sm font-bold text-[#101d35] dark:text-white">{vehicle.brand} {vehicle.model}</span>
+              <span className="mt-0.5 block w-full truncate text-xs text-slate-500 dark:text-slate-400">{vehicle.year}{vehicle.plate ? ` · ${vehicle.plate.toUpperCase()}` : ""}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function VehiclePickerSkeleton() {
+  return <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-label="Carregando veículos">{[0, 1, 2, 3].map((item) => <div key={item} className="h-[104px] animate-pulse rounded-[16px] border border-[#d5dfec] bg-white dark:border-slate-700 dark:bg-slate-900" />)}</div>;
+}
+
+function MaintenanceAttention({ item }: { item: AttentionItem }) {
+  const tone = item.kind === "urgent" ? "red" : item.kind === "upcoming" ? "amber" : "blue";
+
+  return (
+    <Link
+      href={item.href}
+      className="grid grid-cols-[42px_minmax(0,1fr)] items-center gap-x-3 gap-y-1 border-b border-[#dbe3ed] py-3.5 last:border-b-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 md:grid-cols-[48px_minmax(0,1fr)_auto] md:gap-x-4 md:py-4"
+    >
+      <span className={cn("row-span-2 flex h-[42px] w-[42px] items-center justify-center rounded-xl md:h-12 md:w-12", tone === "red" ? "bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-300" : tone === "amber" ? "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-300" : "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300")}>
+        <MaintenanceCategoryIcon category={item.category} className="h-6 w-6" strokeWidth={2} />
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-[15px] font-bold text-[#101d35] dark:text-white md:text-base">{item.title}</span>
+        <span className="mt-0.5 block truncate text-sm text-slate-600 dark:text-slate-300">{item.subtitle}</span>
+      </span>
+      <span className={cn("col-start-2 w-fit rounded-full px-3 py-1 text-xs font-bold md:col-start-auto md:row-span-2 md:self-center md:text-sm", tone === "red" ? "bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300" : tone === "amber" ? "bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300" : "bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300")}>
+        {item.badge}
+      </span>
+    </Link>
+  );
+}
+
+function RecentMaintenanceRow({ item }: { item: DashboardData["recentMaintenances"][number] }) {
+  return (
+    <Link
+      href={`/maintenances/${item.id}`}
+      className="grid min-h-[62px] grid-cols-[minmax(0,1fr)_auto_18px] items-center gap-2 border-b border-[#dbe3ed] py-2.5 last:border-b-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-700 md:gap-4"
+    >
+      <span className="min-w-0">
+        <span className="block line-clamp-1 text-[15px] font-bold text-[#101d35] dark:text-white md:text-base">{item.title}</span>
+        <span className="mt-0.5 block text-sm text-slate-600 dark:text-slate-300">
+          {item.maintenance_date ? new Date(`${item.maintenance_date}T12:00:00`).toLocaleDateString("pt-BR") : "Data não informada"}
+        </span>
+      </span>
+      <span className="whitespace-nowrap text-sm font-bold text-[#101d35] dark:text-white md:text-base">{formatCurrency(item.amount)}</span>
+      <ArrowRight className="h-5 w-5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+    </Link>
+  );
+}
+
+function PremiumBanner() {
+  return (
+    <section className="flex min-h-[96px] items-center gap-4 rounded-[18px] bg-[#112c50] px-5 py-4 text-white md:px-7">
+      <Crown className="h-10 w-10 shrink-0 text-amber-400 md:h-11 md:w-11" strokeWidth={2.5} aria-hidden="true" />
+      <span className="hidden h-[52px] w-px shrink-0 bg-white/70 md:block" aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <h2 className="text-lg font-bold leading-tight md:text-[1.45rem]">PessoAuto Premium</h2>
+        <p className="mt-1 text-sm leading-snug text-blue-50 md:text-base">Acompanhe gastos, consumo e próximas trocas.</p>
+      </div>
+      <Link
+        href="/premium"
+        className="hidden min-h-[48px] shrink-0 items-center gap-3 rounded-xl border border-white/80 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:inline-flex md:text-base"
+      >
+        Ver plano Premium <ArrowRight className="h-5 w-5" aria-hidden="true" />
+      </Link>
+      <Link
+        href="/premium"
+        aria-label="Ver plano Premium"
+        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/70 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:hidden"
+      >
+        <ArrowRight className="h-5 w-5" aria-hidden="true" />
+      </Link>
+    </section>
+  );
+}
+
+const attentionItemsFrom = (data: DashboardData): AttentionItem[] => [
+  ...data.pendingHighPriority.slice(0, 1).map((item) => ({
+    id: `high-${item.id}`,
+    title: item.title,
+    subtitle: `${item.vehicles?.brand} ${item.vehicles?.model} · Alta prioridade`,
+    href: `/maintenances/${item.id}`,
+    category: item.maintenance_categories?.name,
+    kind: "pending" as const,
+    badge: "Alta prioridade",
+  })),
+  ...data.overdueAlerts.slice(0, 2).map((item) => ({
+    id: `overdue-${item.id}`,
+    title: item.title,
+    subtitle: `${item.vehicles?.brand} ${item.vehicles?.model} · ${formatMaintenanceMeta(item.next_change_date, item.next_change_km)}`,
+    href: `/maintenances/${item.id}`,
+    category: item.maintenance_categories?.name,
+    kind: "urgent" as const,
+    badge: "Vencido",
+  })),
+  ...data.upcomingAlerts.slice(0, 2).map((item) => ({
+    id: `upcoming-${item.id}`,
+    title: item.title,
+    subtitle: `${item.vehicles?.brand} ${item.vehicles?.model} · ${formatMaintenanceMeta(item.next_change_date, item.next_change_km)}`,
+    href: `/maintenances/${item.id}`,
+    category: item.maintenance_categories?.name,
+    kind: "upcoming" as const,
+    badge: "Em breve",
+  })),
+  ...data.pendingRepairs.filter((item) => item.priority !== "high").slice(0, 1).map((item) => ({
+    id: `pending-${item.id}`,
+    title: item.title,
+    subtitle: `${item.vehicles?.brand} ${item.vehicles?.model}`,
+    href: `/maintenances/${item.id}`,
+    category: item.maintenance_categories?.name,
+    kind: "urgent" as const,
+    badge: "Pendente",
+  })),
+].slice(0, 3);
+
+const recentItemsFrom = (data: DashboardData) =>
+  data.recentMaintenances.slice(0, 3);
+
+export default function DashboardPageClient() {
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
+  const { data: plan, isLoading: loadingPlan } = useCurrentPlan();
+  const { data: overviewData, isLoading: overviewLoading } = useDashboard();
+  const { data: vehicles, isLoading: loadingVehicles } = useVehicles();
+  const vehicleList = vehicles ?? [];
+  const selectedVehicle = vehicleList.find((item) => item.id === selectedVehicleId);
+  const selectedId = selectedVehicle?.id;
+  const { data: selectedData, isLoading: selectedLoading } = useDashboard(selectedId);
+  const { data: fuelStats } = useFuelStats(selectedId);
+  const data = selectedVehicle ? selectedData : overviewData;
+  const isPremium = isPremiumTier(plan?.subscription_tier);
+  const isLoadingDashboard = overviewLoading || loadingPlan || loadingVehicles || Boolean(selectedVehicle && selectedLoading);
+  const attentionItems = data ? attentionItemsFrom(data) : [];
+  const recentItems = data ? recentItemsFrom(data) : [];
+
+  const scopedMetrics: MetricItem[] = selectedVehicle && data ? [
+    { label: "Manutenções", value: data.totalMaintenances, icon: Wrench, tone: "blue" },
+    { label: "Pendentes", value: data.pendingCount, icon: Clock3, tone: "amber" },
+    { label: "Alertas ativos", value: data.alertCount, icon: AlertTriangle, tone: "red" },
+  ] : [];
+
+  const premiumMetrics: MetricItem[] = [
+    { label: "Gastos do mês", value: formatCurrency(data?.monthlySpending ?? 0), icon: CircleGauge, tone: "blue" },
+    { label: "Gastos do ano", value: formatCurrency(data?.yearlySpending ?? 0), icon: ChartNoAxesColumnIncreasing, tone: "amber" },
+    { label: "Combustível", value: fuelStats ? formatCurrency(fuelStats.total_spent) : "—", icon: Fuel, tone: "blue" },
+    { label: "Média km/l", value: fuelStats?.avg_km_per_liter != null ? fuelStats.avg_km_per_liter.toFixed(1) : "—", icon: CircleGauge, tone: "red" },
+    { label: "Abastecimentos", value: fuelStats?.log_count ?? 0, icon: Clock3, tone: "blue" },
+    { label: "Próximas trocas", value: data?.upcomingChanges.length ?? 0, icon: CalendarClock, tone: "amber" },
+  ];
+
+  const mobileActions = [
+    ...(vehicleList.length === 0
+      ? [{ href: "/vehicles/new", label: "Cadastrar veículo", icon: CarFront, variant: "primary" as const }]
+      : [
+          { href: selectedVehicle ? `/fuel/new?vehicleId=${encodeURIComponent(selectedVehicle.id)}` : "/fuel/new", label: "Abastecimento", icon: Fuel, variant: "primary" as const },
+          { href: "/maintenances/new", label: "Manutenção", icon: Wrench, variant: "secondary" as const },
+        ]),
+  ];
+
+  if (isLoadingDashboard) {
     return (
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
-        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Visão geral dos seus veículos</p>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[1, 2, 3, 4].map((i) => (
-            <CardSkeleton key={i} />
-          ))}
+      <div className="space-y-5 pb-[5.25rem] md:space-y-[22px] md:pb-0">
+        <h1 className="text-3xl font-bold tracking-tight text-[#101d35] dark:text-white md:hidden">Dashboard</h1>
+        <VehiclePickerSkeleton />
+        <div className="h-28 animate-pulse rounded-[18px] border border-[#d5dfec] bg-white dark:border-slate-700 dark:bg-slate-900" />
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div className="h-64 animate-pulse rounded-[18px] border border-[#d5dfec] bg-white dark:border-slate-700 dark:bg-slate-900" />
+          <div className="h-64 animate-pulse rounded-[18px] border border-[#d5dfec] bg-white dark:border-slate-700 dark:bg-slate-900" />
         </div>
+        <MobileActionBar actions={mobileActions} />
       </div>
     );
   }
 
   if (!data) return null;
 
-  const isPremium = isPremiumTier(plan?.subscription_tier);
-
-  const statCards = [
-    {
-      label: "Veículos",
-      value: data.totalVehicles.toString(),
-      icon: CarFront,
-      tone: "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300",
-    },
-    {
-      label: "Pendentes",
-      value: data.pendingCount.toString(),
-      icon: Wrench,
-      tone: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
-    },
-    {
-      label: "Média km/l",
-      value: fuelStats?.avg_km_per_liter != null ? `${fuelStats.avg_km_per_liter.toFixed(1)}` : "—",
-      icon: CircleGauge,
-      tone: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
-    },
-    {
-      label: "Abastecimentos",
-      value: fuelStats?.log_count?.toString() ?? "0",
-      icon: Clock3,
-      tone: "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
-    },
-  ];
-
-  const secondaryStats = [
-    { label: "Gastos do ano", value: formatCurrency(data.yearlySpending) },
-    { label: "Gasto combustível", value: fuelStats ? formatCurrency(fuelStats.total_spent) : "—" },
-    { label: "Alertas ativos", value: data.alertCount.toString() },
-    { label: "Próximas trocas", value: data.upcomingChanges.length.toString() },
-  ];
-
-  const attentionItems = [
-    ...data.pendingHighPriority.slice(0, 1).map((item) => ({
-      id: `high-${item.id}`,
-      title: item.title,
-      subtitle: `${item.vehicles?.brand} ${item.vehicles?.model} • Alta prioridade`,
-      href: `/maintenances/${item.id}`,
-      tone: "border-amber-300 bg-amber-100/80 text-amber-950 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100",
-      badge: "Alta",
-    })),
-    ...data.overdueAlerts.slice(0, 2).map((item) => ({
-      id: `overdue-${item.id}`,
-      title: item.title,
-      subtitle: `${item.vehicles?.brand} ${item.vehicles?.model} • ${formatMaintenanceMeta(item.next_change_date, item.next_change_km)}`,
-      href: `/maintenances/${item.id}`,
-      tone: "border-amber-300 bg-amber-100/80 text-amber-950 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100",
-      badge: "Vencido",
-    })),
-    ...data.upcomingAlerts.slice(0, 1).map((item) => ({
-      id: `upcoming-${item.id}`,
-      title: item.title,
-      subtitle: `${item.vehicles?.brand} ${item.vehicles?.model} • ${formatMaintenanceMeta(item.next_change_date, item.next_change_km)}`,
-      href: `/maintenances/${item.id}`,
-      tone: "border-amber-300 bg-amber-100/80 text-amber-950 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100",
-      badge: "Em breve",
-    })),
-  ].slice(0, 3);
-
-  if (!isPremium) {
-    return (
-      <div>
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Visão geral dos seus veículos</p>
-          </div>
-        </div>
-
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {statCards.slice(0, 2).map((card) => {
-            const Icon = card.icon;
-
-            return (
-              <Card key={card.label}>
-                <CardBody className="p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">{card.label}</p>
-                      <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{card.value}</p>
-                    </div>
-                    <div className={`rounded-xl p-3 ${card.tone}`}>
-                      <Icon className="h-5 w-5" />
-                    </div>
-                  </div>
-                </CardBody>
-              </Card>
-            );
-          })}
-
-          <Card>
-            <CardBody className="p-4">
-              <p className="text-sm text-gray-500 dark:text-gray-400">Alertas ativos</p>
-              <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{data.alertCount}</p>
-            </CardBody>
-          </Card>
-        </div>
-
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <Card>
-            <CardHeader className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Atenção agora</h2>
-              <Button variant="ghost" size="sm" onClick={() => router.push("/maintenances")}>
-                Ver todas
-              </Button>
-            </CardHeader>
-            <CardBody>
-              {attentionItems.length === 0 ? (
-                <p className="text-sm text-gray-500 dark:text-gray-400">Nenhum alerta no momento.</p>
-              ) : (
-                <div className="space-y-3">
-                  {attentionItems.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => router.push(item.href)}
-                      className={`w-full rounded-xl border p-3 text-left transition-colors hover:opacity-90 ${item.tone}`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold">{item.title}</p>
-                          <p className="mt-1 text-xs opacity-75">{item.subtitle}</p>
-                        </div>
-                        <span className="shrink-0 rounded-full bg-white/80 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-                          {item.badge}
-                        </span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </CardBody>
-          </Card>
-
-          <Card>
-            <CardHeader className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Últimas manutenções</h2>
-              <Button variant="ghost" size="sm" onClick={() => router.push("/maintenances")}>
-                Ver todas
-              </Button>
-            </CardHeader>
-            <CardBody>
-              {data.recentMaintenances.length === 0 ? (
-                <p className="text-sm text-gray-500 dark:text-gray-400">Nenhuma manutenção registrada.</p>
-              ) : (
-                <div className="space-y-1">
-                  {data.recentMaintenances.slice(0, 4).map((m) => (
-                    <div
-                      key={m.id}
-                      onClick={() => router.push(`/maintenances/${m.id}`)}
-                      className="flex cursor-pointer flex-col items-start gap-2 rounded-lg px-2 py-2.5 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between dark:hover:bg-gray-700/50"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-gray-900 dark:text-white sm:truncate">{m.title}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                          {m.vehicles?.brand} {m.vehicles?.model} {m.maintenance_date ? `— ${new Date(m.maintenance_date + "T12:00:00").toLocaleDateString("pt-BR")}` : ""}
-                        </p>
-                      </div>
-                      <div className="flex self-end items-center gap-2 text-gray-400 sm:ml-3 sm:shrink-0 sm:self-auto">
-                        <p className="text-sm font-semibold text-gray-900 dark:text-white">{formatCurrency(m.amount)}</p>
-                        <ArrowRight className="h-4 w-4" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardBody>
-          </Card>
-        </div>
-
-        <div className="mt-6">
-          <PremiumFeatureGate
-            title="Dashboard completo faz parte do Premium"
-            description="Desbloqueie gastos, médias de combustível, próximas trocas e a visão completa do seu veículo no plano Premium."
-          />
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div>
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Visão geral dos seus veículos</p>
-        </div>
+    <div className="space-y-5 pb-[5.25rem] md:space-y-[22px] md:pb-0">
+      <div className="md:hidden">
+        <h1 className="text-[2rem] font-bold leading-tight tracking-[-0.025em] text-[#101d35] dark:text-white">Dashboard</h1>
+        <p className="mt-1 text-base text-slate-500 dark:text-slate-400">
+          {selectedVehicle ? `${selectedVehicle.brand} ${selectedVehicle.model}` : `${vehicleList.length} veículo${vehicleList.length === 1 ? "" : "s"} na visão geral`}
+        </p>
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <Card className="overflow-hidden border-0 bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 text-white shadow-lg shadow-blue-950/10 dark:shadow-none">
-          <CardBody className="p-5 sm:p-6">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-sm font-medium text-blue-100">Gastos do mês</p>
-                <p className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{formatCurrency(data.monthlySpending)}</p>
-                <p className="mt-2 text-sm text-blue-100/90">{data.totalMaintenances} manutenção{data.totalMaintenances !== 1 ? "s" : ""} registrada{data.totalMaintenances !== 1 ? "s" : ""}</p>
-              </div>
-              <div className="rounded-2xl bg-white/12 p-3 backdrop-blur-sm">
-                <CircleGauge className="h-6 w-6" />
-              </div>
+      <VehiclePicker
+        vehicles={vehicleList}
+        selectedVehicleId={selectedVehicle?.id ?? null}
+        totalPending={overviewData?.pendingCount ?? 0}
+        totalAlerts={overviewData?.alertCount ?? 0}
+        onSelect={setSelectedVehicleId}
+      />
+
+      {vehicleList.length > 0 && <div className="hidden justify-end gap-3 md:flex">
+        <Link
+          href={selectedVehicle ? `/fuel/new?vehicleId=${encodeURIComponent(selectedVehicle.id)}` : "/fuel/new"}
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:bg-blue-500 dark:hover:bg-blue-600"
+        ><Fuel className="h-4 w-4" aria-hidden="true" /> Registrar abastecimento</Link>
+        <Link href="/maintenances/new" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#c7d3e2] bg-white px-4 text-sm font-semibold text-[#14213a] transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"><Wrench className="h-4 w-4" aria-hidden="true" /> Registrar manutenção</Link>
+      </div>}
+
+      {selectedVehicle && <MetricStrip items={scopedMetrics} />}
+
+      {isPremium && <MetricStrip items={premiumMetrics} compact className="grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" />}
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <SectionPanel title="Atenção agora" href="/maintenances">
+          {attentionItems.length > 0 ? (
+            <div>
+              {attentionItems.map((item) => <MaintenanceAttention key={item.id} item={item} />)}
             </div>
-
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {statCards.map((card) => {
-                const Icon = card.icon;
-
-                return (
-                  <div key={card.label} className="rounded-2xl bg-white/10 p-3 backdrop-blur-sm">
-                    <div className="flex items-center gap-2 text-blue-50">
-                      <Icon className="h-4 w-4" />
-                      <p className="text-xs font-medium">{card.label}</p>
-                    </div>
-                    <p className="mt-2 text-xl font-bold text-white">{card.value}</p>
-                  </div>
-                );
-              })}
+          ) : (
+            <div className="flex min-h-[112px] items-center gap-3 py-4 text-sm text-slate-600 dark:text-slate-300">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <Wrench className="h-5 w-5" aria-hidden="true" />
+              </span>
+              Nenhum alerta no momento.
             </div>
-          </CardBody>
-        </Card>
+          )}
+        </SectionPanel>
 
-        <div className="-mx-4 overflow-x-auto px-4 lg:hidden">
-          <div className="flex gap-3 pb-1">
-            {secondaryStats.map((card) => (
-              <Card key={card.label} className="min-w-[170px] shrink-0 border-blue-200/80 dark:border-blue-900/60">
-                <CardBody className="p-4">
-                  <p className="text-xs font-medium text-gray-500 dark:text-gray-400">{card.label}</p>
-                  <p className="mt-2 text-xl font-bold text-gray-900 dark:text-white">{card.value}</p>
-                </CardBody>
-              </Card>
-            ))}
-          </div>
-        </div>
-
-        <Card className="border-amber-200 bg-amber-50/70 lg:hidden dark:border-amber-800 dark:bg-amber-900/20">
-          <CardHeader className="flex items-start justify-between gap-3 border-amber-200 dark:border-amber-800">
-            <div className="flex min-w-0 items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-300" />
-              <h2 className="text-base font-semibold text-amber-900 dark:text-amber-100">Atenção agora</h2>
+        <SectionPanel title="Últimas manutenções" href="/maintenances">
+          {recentItems.length > 0 ? (
+            <div>
+              {recentItems.map((item) => <RecentMaintenanceRow key={item.id} item={item} />)}
             </div>
-            <Button variant="ghost" size="sm" onClick={() => router.push("/maintenances")}>Ver todos</Button>
-          </CardHeader>
-          <CardBody>
-            {attentionItems.length === 0 ? (
-              <p className="text-sm text-amber-800/80 dark:text-amber-200/80">Nenhum alerta no momento.</p>
-            ) : (
-              <div className="space-y-3">
-                {attentionItems.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => router.push(item.href)}
-                    className={`w-full rounded-xl border p-3 text-left transition-colors hover:opacity-90 ${item.tone}`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">{item.title}</p>
-                        <p className="mt-1 text-xs opacity-75">{item.subtitle}</p>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-white/80 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-                        {item.badge}
-                      </span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </CardBody>
-        </Card>
-
-        <div className="hidden gap-4 lg:grid">
-          <div className="grid gap-4 sm:grid-cols-2">
-            {secondaryStats.map((card) => (
-              <Card key={card.label} className="border-blue-200/80 dark:border-blue-900/60">
-                <CardBody className="p-4">
-                  <p className="text-sm text-gray-500 dark:text-gray-400">{card.label}</p>
-                  <p className="mt-1 text-2xl font-bold text-gray-900 dark:text-white">{card.value}</p>
-                </CardBody>
-              </Card>
-            ))}
-          </div>
-        </div>
+          ) : (
+            <div className="flex min-h-[112px] items-center justify-between gap-3 py-4">
+              <p className="text-sm text-slate-600 dark:text-slate-300">Nenhuma manutenção registrada.</p>
+              <Link href="/maintenances/new" className="shrink-0 text-sm font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400">
+                Registrar
+              </Link>
+            </div>
+          )}
+        </SectionPanel>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Reparos Pendentes</h2>
-            {data.pendingRepairs.length > 0 && (
-              <Button variant="ghost" size="sm" className="self-start sm:self-auto" onClick={() => router.push("/maintenances")}>
-                Ver todos
-              </Button>
-            )}
-          </CardHeader>
-          <CardBody>
-            {data.pendingRepairs.length === 0 ? (
-              <p className="text-sm text-gray-500 dark:text-gray-400">Nenhum reparo pendente.</p>
-            ) : (
-              <div className="space-y-2">
-                {data.pendingRepairs.slice(0, 4).map((m) => (
-                  <div
-                    key={`pending-${m.id}`}
-                    onClick={() => router.push(`/maintenances/${m.id}`)}
-                    className={`flex min-w-0 cursor-pointer flex-col items-start gap-2 rounded-lg p-2.5 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between dark:hover:bg-gray-700/50 ${
-                      m.priority === "high"
-                        ? "border border-red-200 bg-red-50/50 dark:border-red-800 dark:bg-red-900/10"
-                        : ""
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white sm:truncate">{m.title}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {m.vehicles?.brand} {m.vehicles?.model}
-                      </p>
-                    </div>
-                    <span className={`self-end rounded px-1.5 py-0.5 text-[10px] font-bold sm:ml-2 sm:self-auto ${
-                      m.priority === "high"
-                        ? "bg-red-100 text-red-700 dark:bg-red-800 dark:text-red-300"
-                        : m.priority === "medium"
-                          ? "bg-amber-100 text-amber-700 dark:bg-amber-800 dark:text-amber-300"
-                          : "bg-blue-100 text-blue-700 dark:bg-blue-800 dark:text-blue-300"
-                    }`}>
-                      {m.priority === "high" ? "Alta" : m.priority === "medium" ? "Média" : "Baixa"}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardBody>
-        </Card>
-
-        <Card className="hidden lg:block">
-          <CardHeader>
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Alertas</h2>
-          </CardHeader>
-          <CardBody>
-            {data.overdueAlerts.length === 0 && data.upcomingAlerts.length === 0 && data.pendingHighPriority.length === 0 ? (
-              <p className="text-sm text-gray-500 dark:text-gray-400">Nenhum alerta no momento.</p>
-            ) : (
-              <div className="space-y-3">
-                {data.pendingHighPriority.map((alert) => (
-                  <div
-                    key={`high-${alert.id}`}
-                    onClick={() => router.push(`/maintenances/${alert.id}`)}
-                    className="flex cursor-pointer items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/30"
-                  >
-                    <span className="shrink-0 rounded bg-red-200 px-1.5 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-800 dark:text-red-300">
-                      ALTA PRIORIDADE
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-red-800 dark:text-red-300">{alert.title}</p>
-                      <p className="text-xs text-red-600 dark:text-red-400">
-                        {alert.vehicles?.brand} {alert.vehicles?.model} — Pendente
-                      </p>
-                    </div>
-                  </div>
-                ))}
-                {data.overdueAlerts.map((alert) => (
-                  <div
-                    key={`overdue-${alert.id}`}
-                    onClick={() => router.push(`/maintenances/${alert.id}`)}
-                    className="flex cursor-pointer items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20 hover:bg-red-100 dark:hover:bg-red-900/30"
-                  >
-                    <span className="shrink-0 rounded bg-red-200 px-1.5 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-800 dark:text-red-300">
-                      VENCIDO
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-red-800 dark:text-red-300">{alert.title}</p>
-                      <p className="text-xs text-red-600 dark:text-red-400">
-                        {alert.vehicles?.brand} {alert.vehicles?.model}
-                        {alert.next_change_date && ` — ${new Date(alert.next_change_date + "T12:00:00").toLocaleDateString("pt-BR")}`}
-                        {alert.next_change_km && alert.next_change_km > 0 && ` — ${alert.next_change_km.toLocaleString()} km`}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-                {data.upcomingAlerts.map((alert) => (
-                  <div
-                    key={`upcoming-${alert.id}`}
-                    onClick={() => router.push(`/maintenances/${alert.id}`)}
-                    className="flex cursor-pointer items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-900/20 hover:bg-amber-100 dark:hover:bg-amber-900/30"
-                  >
-                    <span className="shrink-0 rounded bg-amber-200 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-800 dark:text-amber-300">
-                      EM BREVE
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-amber-800 dark:text-amber-300">{alert.title}</p>
-                      <p className="text-xs text-amber-600 dark:text-amber-400">
-                        {alert.vehicles?.brand} {alert.vehicles?.model}
-                        {alert.next_change_date && ` — ${new Date(alert.next_change_date + "T12:00:00").toLocaleDateString("pt-BR")}`}
-                        {alert.next_change_km && alert.next_change_km > 0 && ` — ${alert.next_change_km.toLocaleString()} km`}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardBody>
-        </Card>
-      </div>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Próximas trocas</h2>
-            <Button variant="ghost" size="sm" onClick={() => router.push("/maintenances")}>
-              Ver todas
-            </Button>
-          </CardHeader>
-          <CardBody>
-            {data.upcomingChanges.length === 0 ? (
-              <p className="text-sm text-gray-500 dark:text-gray-400">Nenhuma troca programada.</p>
-            ) : (
-              <div className="space-y-3">
-                {data.upcomingChanges.slice(0, 4).map((m) => (
-                  <div
-                    key={m.id}
-                    onClick={() => router.push(`/maintenances/${m.id}`)}
-                    className="flex cursor-pointer flex-col items-start gap-2 rounded-lg p-2 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between dark:hover:bg-gray-700/50"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white sm:truncate">{m.title}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {m.vehicles?.brand} {m.vehicles?.model}
-                      </p>
-                    </div>
-                    <div className="self-end text-right sm:ml-2 sm:shrink-0 sm:self-auto">
-                      {m.next_change_date && (
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                          {new Date(m.next_change_date + "T12:00:00").toLocaleDateString("pt-BR")}
-                        </p>
-                      )}
-                      {m.next_change_km && m.next_change_km > 0 && (
-                        <p className="text-xs font-medium text-gray-700 dark:text-gray-300">
-                          {m.next_change_km.toLocaleString()} km
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Últimas manutenções</h2>
-            <Button variant="ghost" size="sm" onClick={() => router.push("/maintenances")}>
-              Ver todas
-            </Button>
-          </CardHeader>
-          <CardBody>
-            {data.recentMaintenances.length === 0 ? (
-              <p className="text-sm text-gray-500 dark:text-gray-400">Nenhuma manutenção registrada.</p>
-            ) : (
-              <div className="space-y-1">
-                {data.recentMaintenances.slice(0, 4).map((m) => (
-                  <div
-                    key={m.id}
-                    onClick={() => router.push(`/maintenances/${m.id}`)}
-                    className="flex cursor-pointer flex-col items-start gap-2 rounded-lg px-2 py-2.5 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between dark:hover:bg-gray-700/50"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-gray-900 dark:text-white sm:truncate">{m.title}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {m.vehicles?.brand} {m.vehicles?.model} — {new Date(m.maintenance_date + "T12:00:00").toLocaleDateString("pt-BR")}
-                      </p>
-                    </div>
-                    <div className="flex self-end items-center gap-2 text-gray-400 sm:ml-3 sm:shrink-0 sm:self-auto">
-                      <p className="text-sm font-semibold text-gray-900 dark:text-white">{formatCurrency(m.amount)}</p>
-                      <ArrowRight className="h-4 w-4" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardBody>
-        </Card>
-      </div>
+      {!isPremium && <PremiumBanner />}
+      <MobileActionBar actions={mobileActions} />
     </div>
   );
 }

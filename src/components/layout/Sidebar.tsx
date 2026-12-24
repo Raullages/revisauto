@@ -1,120 +1,149 @@
 "use client";
 
-import { useState } from "react";
-import { CarFront, ChevronRight, CircleGauge, Cog, LayoutDashboard, User } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  CarFront,
+  ChevronRight,
+  CircleGauge,
+  Cog,
+  LayoutDashboard,
+  LogOut,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
+import { useAuthViewModel } from "@/features/auth/viewmodel/useAuth";
 import { cn } from "@/lib/utils";
+import { SubmenuNavigation } from "@/components/layout/SubmenuNavigation";
 
 const navigation = [
-  {
-    label: "Dashboard",
-    href: "/dashboard",
-    icon: <LayoutDashboard className="h-5 w-5" />,
-  },
-  {
-    label: "Veículos",
-    href: "/vehicles",
-    icon: <CarFront className="h-5 w-5" />,
-  },
-  {
-    label: "Manutenções",
-    href: "/maintenances",
-    icon: <Cog className="h-5 w-5" />,
-  },
-  {
-    label: "Perfil",
-    href: "/profile",
-    icon: <User className="h-5 w-5" />,
-  },
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Veículos", href: "/vehicles", icon: CarFront },
+  { label: "Manutenções", href: "/maintenances", icon: Cog },
+  { label: "Perfil", href: "/profile", icon: UserRound },
 ];
 
 const fuelSubItems = [
   { label: "Abastecimentos", href: "/fuel" },
+  { label: "Postos próximos", href: "/fuel/nearby" },
   { label: "Calculadora", href: "/fuel/calculator" },
   { label: "Relatórios", href: "/fuel/reports" },
 ];
 
 export function Sidebar() {
   const pathname = usePathname();
-  const [fuelOpen, setFuelOpen] = useState(false);
-
+  const router = useRouter();
+  const { signOut } = useAuthViewModel();
   const isFuelActive = pathname.startsWith("/fuel");
+  const [fuelOpen, setFuelOpen] = useState(isFuelActive);
+
+  useEffect(() => {
+    setFuelOpen(isFuelActive);
+  }, [isFuelActive, pathname]);
+
+  const handleSignOut = async () => {
+    await signOut();
+    router.push("/auth/login");
+  };
 
   return (
-    <aside className="hidden md:flex md:w-60 md:flex-col md:border-r md:border-gray-200 md:dark:border-gray-800">
-      <nav className="flex-1 space-y-1 p-3">
-        {navigation.map((item) => {
-          const isActive = pathname.startsWith(item.href);
+    <aside className="hidden h-dvh w-[248px] shrink-0 flex-col border-r border-[#e1e7f0] bg-white dark:border-slate-800 dark:bg-slate-950 md:flex">
+      <Link href="/dashboard" className="flex h-[96px] shrink-0 items-center px-6" aria-label="PessoAuto — início">
+        <Image src="/logo-light-navbar.png" alt="PessoAuto" width={400} height={100} className="h-auto w-[200px] object-contain dark:hidden" />
+        <Image src="/logo-dark-navbar.png" alt="PessoAuto" width={400} height={100} className="hidden h-auto w-[200px] object-contain dark:block" />
+      </Link>
+
+      <nav aria-label="Navegação principal" className="flex-1 space-y-1.5 px-4 py-4">
+        {navigation.slice(0, 3).map((item) => {
+          const Icon = item.icon;
+          const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+
           return (
             <Link
               key={item.href}
               href={item.href}
+              aria-current={isActive ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                "flex h-[52px] items-center gap-4 rounded-[13px] px-4 text-[16px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
                 isActive
-                  ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
-                  : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800",
+                  ? "bg-[#e2edff] text-blue-700 dark:bg-blue-950/70 dark:text-blue-300"
+                  : "text-[#111c32] hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800",
               )}
             >
-              {item.icon}
-              {item.label}
+              <Icon className="h-[22px] w-[22px] shrink-0" strokeWidth={2.1} aria-hidden="true" />
+              <span>{item.label}</span>
             </Link>
           );
         })}
 
-        {/* Fuel — collapsible */}
         <div>
           <button
-            onClick={() => setFuelOpen(!fuelOpen)}
+            type="button"
+            onClick={() => setFuelOpen((open) => !open)}
+            aria-expanded={fuelOpen}
+            aria-controls="fuel-sidebar-navigation"
             className={cn(
-              "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              "flex h-[52px] w-full items-center gap-4 rounded-[13px] px-4 text-left text-[16px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
               isFuelActive
-                ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
-                : "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800",
+                ? "bg-[#e2edff] text-blue-700 dark:bg-blue-950/70 dark:text-blue-300"
+                : "text-[#111c32] hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800",
             )}
           >
-            <CircleGauge className="h-5 w-5 shrink-0" />
-            <span className="flex-1 text-left">Combustível</span>
-            <ChevronRight
-              className={cn(
-                "h-4 w-4 shrink-0 transition-transform",
-                fuelOpen && "rotate-90",
-              )}
-            />
+            <CircleGauge className="h-[22px] w-[22px] shrink-0" strokeWidth={2.1} aria-hidden="true" />
+            <span className="flex-1">Combustível</span>
+            <ChevronRight className={cn("h-5 w-5 shrink-0 transition-transform", fuelOpen && "rotate-90")} aria-hidden="true" />
           </button>
-
           <div
+            id="fuel-sidebar-navigation"
+            aria-hidden={!fuelOpen}
+            inert={!fuelOpen}
             className={cn(
-              "overflow-hidden transition-all",
-              fuelOpen ? "mt-1 max-h-40" : "max-h-0",
+              "grid transition-[grid-template-rows,opacity] duration-200 ease-out",
+              fuelOpen ? "mt-1 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
             )}
           >
-            <div className="ml-9 space-y-0.5 border-l border-gray-200 pl-3 dark:border-gray-700">
-              {fuelSubItems.map((sub) => {
-                const isSubActive =
-                  sub.href === "/fuel"
-                    ? pathname === "/fuel" || (pathname.startsWith("/fuel/") && !pathname.startsWith("/fuel/calculator") && !pathname.startsWith("/fuel/reports"))
-                    : pathname.startsWith(sub.href);
-                return (
-                  <Link
-                    key={sub.href}
-                    href={sub.href}
-                    className={cn(
-                      "block rounded-md px-2 py-1.5 text-sm transition-colors",
-                      isSubActive
-                        ? "bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 font-medium"
-                        : "text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200",
-                    )}
-                  >
-                    {sub.label}
-                  </Link>
-                );
-              })}
+            <div className="min-h-0 overflow-hidden">
+              <div className="ml-8">
+                <SubmenuNavigation items={fuelSubItems} pathname={pathname} label="Navegação de combustível" />
+              </div>
             </div>
           </div>
         </div>
+
+        {navigation.slice(3).map((item) => {
+          const Icon = item.icon;
+          const isActive = pathname.startsWith(item.href);
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={isActive ? "page" : undefined}
+              className={cn(
+                "flex h-[52px] items-center gap-4 rounded-[13px] px-4 text-[16px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
+                isActive
+                  ? "bg-[#e2edff] text-blue-700 dark:bg-blue-950/70 dark:text-blue-300"
+                  : "text-[#111c32] hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800",
+              )}
+            >
+              <Icon className="h-[22px] w-[22px] shrink-0" strokeWidth={2.1} aria-hidden="true" />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
       </nav>
+
+      <div className="shrink-0 border-t border-[#e1e7f0] px-4 py-4 dark:border-slate-800">
+        <button
+          type="button"
+          onClick={handleSignOut}
+          className="flex h-12 w-full items-center gap-4 rounded-[13px] px-4 text-[16px] font-semibold text-[#111c32] transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-200 dark:hover:bg-slate-800"
+        >
+          <LogOut className="h-[22px] w-[22px]" strokeWidth={2.1} aria-hidden="true" />
+          Sair
+        </button>
+      </div>
     </aside>
   );
 }

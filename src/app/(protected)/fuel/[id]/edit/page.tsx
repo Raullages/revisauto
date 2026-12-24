@@ -44,32 +44,18 @@ export default function EditFuelPage() {
   };
 
   return (
-    <div className="mx-auto max-w-lg">
-      <Link
-        href={`/fuel/${id}`}
-        className="mb-2 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-      >
-        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-        </svg>
-        Voltar
-      </Link>
-
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-        Editar abastecimento
-      </h1>
-      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        {fuelLog.vehicles?.brand} {fuelLog.vehicles?.model}
-      </p>
-
-      <div className="mt-6">
-        <FuelForm
-          defaultValues={fuelLog}
-          onSubmit={handleSubmit}
-          loading={isPending}
-          submitLabel="Atualizar abastecimento"
-        />
-      </div>
+    <div className="w-full">
+      <FuelForm
+        title="Editar abastecimento"
+        backHref="/fuel"
+        backLabel="Voltar para abastecimentos"
+        cancelHref={`/fuel/${id}`}
+        subtitle={`${fuelLog.vehicles?.brand ?? ""} ${fuelLog.vehicles?.model ?? ""}`.trim() || undefined}
+        defaultValues={fuelLog}
+        onSubmit={handleSubmit}
+        loading={isPending}
+        submitLabel="Salvar alterações"
+      />
     </div>
   );
 }

@@ -39,10 +39,10 @@ function daysFromNow(dateStr: string): number {
 }
 
 export const dashboardService = {
-  async getData(): Promise<DashboardData> {
+  async getData(vehicleId?: string): Promise<DashboardData> {
     const [vehicles, maintenances] = await Promise.all([
       vehicleService.list(),
-      maintenanceService.list(),
+      vehicleId ? maintenanceService.listByVehicle(vehicleId) : maintenanceService.list(),
     ]);
 
     const { start: monthStart, end: monthEnd } = getMonthRange();
