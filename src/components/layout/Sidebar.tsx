@@ -15,6 +15,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthViewModel } from "@/features/auth/viewmodel/useAuth";
 import { cn } from "@/lib/utils";
+import { SubmenuNavigation } from "@/components/layout/SubmenuNavigation";
 
 const navigation = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -93,28 +94,20 @@ export function Sidebar() {
             <span className="flex-1">Combustível</span>
             <ChevronRight className={cn("h-5 w-5 shrink-0 transition-transform", fuelOpen && "rotate-90")} aria-hidden="true" />
           </button>
-          <div id="fuel-sidebar-navigation" hidden={!fuelOpen} className="ml-8 mt-1 space-y-0.5 border-l border-[#d8e2ef] pl-4 dark:border-slate-700">
-            {fuelSubItems.map((item) => {
-              const isActive = item.href === "/fuel"
-                ? pathname === "/fuel" || (pathname.startsWith("/fuel/") && !pathname.startsWith("/fuel/nearby") && !pathname.startsWith("/fuel/calculator") && !pathname.startsWith("/fuel/reports"))
-                : pathname.startsWith(item.href);
-
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={isActive ? "page" : undefined}
-                  className={cn(
-                    "block rounded-lg px-3 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
-                    isActive
-                      ? "bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white",
-                  )}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+          <div
+            id="fuel-sidebar-navigation"
+            aria-hidden={!fuelOpen}
+            inert={!fuelOpen}
+            className={cn(
+              "grid transition-[grid-template-rows,opacity] duration-200 ease-out",
+              fuelOpen ? "mt-1 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+            )}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <div className="ml-8">
+                <SubmenuNavigation items={fuelSubItems} pathname={pathname} label="Navegação de combustível" />
+              </div>
+            </div>
           </div>
         </div>
 

@@ -8,6 +8,7 @@ import { useDashboard } from "@/features/dashboard/viewmodel/useDashboard";
 import { useAuthViewModel } from "@/features/auth/viewmodel/useAuth";
 import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
+import { SubmenuNavigation } from "@/components/layout/SubmenuNavigation";
 
 const primaryNavigation = [
   { label: "Início", href: "/dashboard", icon: Home },
@@ -22,6 +23,8 @@ const extraNavigation = [
   { label: "Relatórios", href: "/fuel/reports", icon: ChartNoAxesColumnIncreasing },
   { label: "Perfil", href: "/profile", icon: UserRound },
 ];
+
+const fuelSubItems = extraNavigation.slice(0, 4).map(({ label, href }) => ({ label, href }));
 
 export function BottomNav() {
   const pathname = usePathname();
@@ -45,11 +48,17 @@ export function BottomNav() {
           <p className="px-3 py-2 text-xs font-bold uppercase tracking-[0.08em] text-slate-500 dark:text-slate-400">
             Mais opções
           </p>
-          {extraNavigation.map((item) => {
+          <p className="px-3 pb-1 pt-2 text-xs font-semibold text-slate-500 dark:text-slate-400">Combustível</p>
+          <SubmenuNavigation
+            items={fuelSubItems}
+            pathname={pathname}
+            label="Navegação de combustível"
+            compact
+            onNavigate={() => setIsMoreOpen(false)}
+          />
+          {extraNavigation.slice(4).map((item) => {
             const Icon = item.icon;
-            const isActive = item.href === "/fuel"
-              ? pathname === "/fuel" || (pathname.startsWith("/fuel/") && !["/fuel/nearby", "/fuel/calculator", "/fuel/reports"].some((route) => pathname.startsWith(route)))
-              : pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
 
             return (
               <Link
