@@ -1,0 +1,16 @@
+[
+  { "deviceWidth": 320, "deviceHeight": 568, "pixelRatio": 2 },
+  { "deviceWidth": 375, "deviceHeight": 667, "pixelRatio": 2 },
+  { "deviceWidth": 360, "deviceHeight": 780, "pixelRatio": 3 },
+  { "deviceWidth": 375, "deviceHeight": 812, "pixelRatio": 3 },
+  { "deviceWidth": 390, "deviceHeight": 844, "pixelRatio": 3 },
+  { "deviceWidth": 393, "deviceHeight": 852, "pixelRatio": 3 },
+  { "deviceWidth": 402, "deviceHeight": 874, "pixelRatio": 3 },
+  { "deviceWidth": 414, "deviceHeight": 736, "pixelRatio": 3 },
+  { "deviceWidth": 414, "deviceHeight": 896, "pixelRatio": 2 },
+  { "deviceWidth": 414, "deviceHeight": 896, "pixelRatio": 3 },
+  { "deviceWidth": 420, "deviceHeight": 912, "pixelRatio": 3 },
+  { "deviceWidth": 428, "deviceHeight": 926, "pixelRatio": 3 },
+  { "deviceWidth": 430, "deviceHeight": 932, "pixelRatio": 3 },
+  { "deviceWidth": 440, "deviceHeight": 956, "pixelRatio": 3 }
+]

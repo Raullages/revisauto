@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Providers } from "@/components/providers/Providers";
+import iosLaunchScreens from "@/lib/pwa-ios-launch-screens.json";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -52,6 +53,14 @@ export default function RootLayout({
         <meta name="format-detection" content="telephone=no" />
         <link rel="apple-touch-icon" href="/logo.png" />
         <link rel="icon" href="/logo.png" />
+        {iosLaunchScreens.map((screen) => (
+          <link
+            key={`${screen.deviceWidth}x${screen.deviceHeight}@${screen.pixelRatio}`}
+            rel="apple-touch-startup-image"
+            href={`/apple-startup/iphone-${screen.deviceWidth}x${screen.deviceHeight}@${screen.pixelRatio}x.png`}
+            media={`(device-width: ${screen.deviceWidth}px) and (device-height: ${screen.deviceHeight}px) and (-webkit-device-pixel-ratio: ${screen.pixelRatio}) and (orientation: portrait)`}
+          />
+        ))}
       </head>
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>
