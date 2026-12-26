@@ -23,7 +23,8 @@ export function useCreateVehicle() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: VehicleFormData) => vehicleService.create(data),
+    mutationFn: ({ data, photo }: { data: VehicleFormData; photo?: File | null }) =>
+      vehicleService.create(data, photo),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["vehicles"] });
     },
@@ -34,8 +35,17 @@ export function useUpdateVehicle() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<VehicleFormData> }) =>
-      vehicleService.update(id, data),
+    mutationFn: ({
+      id,
+      data,
+      photo,
+      removePhoto,
+    }: {
+      id: string;
+      data: Partial<VehicleFormData>;
+      photo?: File | null;
+      removePhoto?: boolean;
+    }) => vehicleService.update(id, data, photo, removePhoto),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["vehicles"] });
     },

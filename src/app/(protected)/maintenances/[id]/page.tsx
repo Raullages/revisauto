@@ -203,7 +203,7 @@ function MaintenanceAttachments({
         <div className="flex min-w-0 items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300"><Paperclip className="h-5 w-5" aria-hidden="true" /></span><h2 className="text-lg font-bold text-[#101d35] dark:text-white sm:text-xl">Comprovantes</h2></div>
         <label className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-[#c7d3e2] bg-white px-3 text-sm font-semibold text-[#14213a] transition-colors hover:bg-slate-50 focus-within:outline-none focus-within:ring-2 focus-within:ring-blue-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800 ${uploading || removingId ? "pointer-events-none opacity-60" : ""}`}>
           <Paperclip className="h-4 w-4" aria-hidden="true" />{uploading ? "Enviando..." : "Anexar"}
-          <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={onUpload} className="sr-only" disabled={uploading || Boolean(removingId)} aria-label="Anexar comprovante" />
+          <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" multiple onChange={onUpload} className="sr-only" disabled={uploading || Boolean(removingId)} aria-label="Anexar comprovantes" />
         </label>
       </CardHeader>
       <CardBody className="space-y-2.5 p-4 sm:p-5">
@@ -311,28 +311,54 @@ export default function MaintenanceDetailPage() {
   }, [loadAttachments]);
 
   const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || uploading || removingAttachmentId) return;
+    const files = Array.from(event.target.files ?? []);
+    if (files.length === 0 || uploading || removingAttachmentId) return;
 
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      toast.error("Formato inválido. Use PDF, JPG, PNG ou WEBP.");
-      event.target.value = "";
-      return;
+    const validFiles: File[] = [];
+    let invalidFormatCount = 0;
+    let oversizedCount = 0;
+
+    for (const file of files) {
+      if (!ALLOWED_TYPES.includes(file.type)) {
+        invalidFormatCount += 1;
+      } else if (file.size > MAX_SIZE) {
+        oversizedCount += 1;
+      } else {
+        validFiles.push(file);
+      }
     }
 
-    if (file.size > MAX_SIZE) {
-      toast.error("Arquivo muito grande. Máximo 5MB.");
+    if (invalidFormatCount > 0) {
+      toast.error(`${invalidFormatCount} arquivo(s) ignorado(s): use PDF, JPG, PNG ou WEBP.`);
+    }
+    if (oversizedCount > 0) {
+      toast.error(`${oversizedCount} arquivo(s) ignorado(s): o limite é 5MB por arquivo.`);
+    }
+    if (validFiles.length === 0) {
       event.target.value = "";
       return;
     }
 
     setUploading(true);
+    let uploadedCount = 0;
+    const failedFiles: string[] = [];
     try {
-      await attachmentService.upload(id, file);
-      toast.success("Arquivo enviado!");
-      await loadAttachments();
-    } catch {
-      toast.error("Erro ao enviar arquivo. Verifique se o bucket de Storage foi criado.");
+      for (const file of validFiles) {
+        try {
+          await attachmentService.upload(id, file);
+          uploadedCount += 1;
+        } catch {
+          failedFiles.push(file.name);
+        }
+      }
+
+      if (uploadedCount > 0) {
+        toast.success(`${uploadedCount} comprovante(s) enviado(s).`);
+        await loadAttachments();
+      }
+      if (failedFiles.length > 0) {
+        toast.error(`Não foi possível enviar: ${failedFiles.join(", ")}`);
+      }
     } finally {
       setUploading(false);
       event.target.value = "";

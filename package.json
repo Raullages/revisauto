@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "import:fuel-stations": "node scripts/import-fuel-stations.js",
+    "pwa:icons": "node scripts/generate-icons.js",
     "cap:sync": "npx cap sync",
     "cap:sync:remote": "CAPACITOR_LIVE_RELOAD=true npx cap sync",
     "cap:sync:local": "CAPACITOR_LIVE_RELOAD=false npx cap sync",
@@ -61,6 +62,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9.39.4",
     "eslint-config-next": "^15.5.19",
+    "sharp": "0.34.5",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

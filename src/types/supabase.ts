@@ -387,6 +387,7 @@ export type Database = {
       vehicles: {
         Row: {
           acquisition_date: string | null;
+          average_consumption_km_l: number | null;
           brand: string;
           chassis: string | null;
           color: string | null;
@@ -394,6 +395,8 @@ export type Database = {
           current_km: number;
           fuel: string | null;
           id: string;
+          photo_path: string | null;
+          purchase_km: number | null;
           model: string;
           notes: string | null;
           plate: string | null;
@@ -404,6 +407,7 @@ export type Database = {
         };
         Insert: {
           acquisition_date?: string | null;
+          average_consumption_km_l?: number | null;
           brand: string;
           chassis?: string | null;
           color?: string | null;
@@ -414,6 +418,8 @@ export type Database = {
           model: string;
           notes?: string | null;
           plate?: string | null;
+          photo_path?: string | null;
+          purchase_km?: number | null;
           renavam?: string | null;
           user_id: string;
           version?: string | null;
@@ -421,6 +427,7 @@ export type Database = {
         };
         Update: {
           acquisition_date?: string | null;
+          average_consumption_km_l?: number | null;
           brand?: string;
           chassis?: string | null;
           color?: string | null;
@@ -431,6 +438,8 @@ export type Database = {
           model?: string;
           notes?: string | null;
           plate?: string | null;
+          photo_path?: string | null;
+          purchase_km?: number | null;
           renavam?: string | null;
           user_id?: string;
           version?: string | null;

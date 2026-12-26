@@ -250,7 +250,7 @@ export function MaintenanceForm({
 
             <div className="my-5 border-t border-[#dbe3ed] dark:border-slate-700 md:my-6" />
 
-            <div className={`grid grid-cols-1 gap-4 min-[380px]:grid-cols-2 ${hasMaintenanceDate ? "lg:grid-cols-3" : "lg:grid-cols-2"} lg:gap-5`}>
+            <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${hasMaintenanceDate ? "lg:grid-cols-3" : "lg:grid-cols-2"} lg:gap-5`}>
               {hasMaintenanceDate && (
                 <Input
                   label={watchedStatus === "scheduled" ? "Data agendada *" : "Data *"}
@@ -293,7 +293,7 @@ export function MaintenanceForm({
                     type="text"
                     inputMode="decimal"
                     placeholder="R$ 0,00"
-                    className={`min-h-12 ${hasMaintenanceDate ? "col-span-full lg:col-span-1" : "min-[380px]:col-span-1"}`}
+                    className={`min-h-12 ${hasMaintenanceDate ? "col-span-full lg:col-span-1" : "sm:col-span-1"}`}
                     error={errors.amount?.message}
                     value={formatCurrencyInput(field.value)}
                     onChange={(event) => field.onChange(parseCurrencyInput(event.target.value) as unknown as number)}

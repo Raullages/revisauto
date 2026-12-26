@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, CarFront, FileText, SlidersHorizontal } from "lucide-react";
+import Image from "next/image";
+import { ArrowLeft, CarFront, FileText, ImagePlus, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -34,7 +35,7 @@ interface VehicleFormProps {
   cancelHref: string;
   subtitle?: string;
   defaultValues?: Partial<Vehicle>;
-  onSubmit: (data: VehicleFormData) => Promise<void>;
+  onSubmit: (data: VehicleFormData, photo: File | null, removePhoto: boolean) => Promise<void>;
   loading?: boolean;
   submitLabel: string;
 }
@@ -59,11 +60,15 @@ export function VehicleForm({
   loading = false,
   submitLabel,
 }: VehicleFormProps) {
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(defaultValues?.photo_url ?? null);
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [characteristicsOpen, setCharacteristicsOpen] = useState(() => Boolean(
-    defaultValues?.version || defaultValues?.plate || defaultValues?.color || defaultValues?.fuel,
+    defaultValues?.version || defaultValues?.plate || defaultValues?.color || defaultValues?.fuel || defaultValues?.average_consumption_km_l,
   ));
   const [documentationOpen, setDocumentationOpen] = useState(() => Boolean(
-    defaultValues?.chassis || defaultValues?.renavam || defaultValues?.acquisition_date || defaultValues?.notes,
+    defaultValues?.chassis || defaultValues?.renavam || defaultValues?.acquisition_date || defaultValues?.purchase_km != null || defaultValues?.notes,
   ));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isSubmittingRef = useRef(false);
@@ -86,6 +91,8 @@ export function VehicleForm({
           color: defaultValues.color || "",
           fuel: toFuelValue(defaultValues.fuel),
           current_km: defaultValues.current_km ?? (undefined as unknown as number),
+          purchase_km: defaultValues.purchase_km ?? undefined,
+          average_consumption_km_l: defaultValues.average_consumption_km_l ?? undefined,
           chassis: defaultValues.chassis || "",
           renavam: defaultValues.renavam || "",
           acquisition_date: defaultValues.acquisition_date || "",
@@ -100,6 +107,8 @@ export function VehicleForm({
           color: "",
           fuel: "" as const,
           current_km: undefined as unknown as number,
+          purchase_km: undefined,
+          average_consumption_km_l: undefined,
           chassis: "",
           renavam: "",
           acquisition_date: "",
@@ -107,13 +116,20 @@ export function VehicleForm({
         },
   });
 
-  const hasCharacteristicsErrors = Boolean(errors.version || errors.plate || errors.color || errors.fuel);
-  const hasDocumentationErrors = Boolean(errors.chassis || errors.renavam || errors.acquisition_date || errors.notes);
+  const hasCharacteristicsErrors = Boolean(errors.version || errors.plate || errors.color || errors.fuel || errors.average_consumption_km_l);
+  const hasDocumentationErrors = Boolean(errors.chassis || errors.renavam || errors.acquisition_date || errors.purchase_km || errors.notes);
 
   useEffect(() => {
     if (hasCharacteristicsErrors) setCharacteristicsOpen(true);
     if (hasDocumentationErrors) setDocumentationOpen(true);
   }, [hasCharacteristicsErrors, hasDocumentationErrors]);
+
+  useEffect(() => {
+    if (!photoFile) return;
+    const objectUrl = URL.createObjectURL(photoFile);
+    setPhotoPreview(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [photoFile]);
 
   const busy = loading || isSubmitting;
   const submitForm = handleSubmit(async (data) => {
@@ -122,7 +138,7 @@ export function VehicleForm({
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
-      await onSubmit(data);
+      await onSubmit(data, photoFile, removePhoto);
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
@@ -143,6 +159,32 @@ export function VehicleForm({
       return;
     }
     setDocumentationOpen((open) => !open);
+  };
+
+  const handlePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setPhotoError("Escolha uma imagem JPG, PNG ou WEBP.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError("A imagem deve ter no máximo 5 MB.");
+      return;
+    }
+
+    setPhotoError(null);
+    setPhotoFile(file);
+    setRemovePhoto(false);
+  };
+
+  const handleRemovePhoto = () => {
+    setPhotoFile(null);
+    setPhotoPreview(null);
+    setRemovePhoto(true);
+    setPhotoError(null);
   };
 
   return (
@@ -227,6 +269,34 @@ export function VehicleForm({
                 </span>
               </div>
             </div>
+            <div className="mt-5 border-t border-[#dbe3ed] pt-5 dark:border-slate-700">
+              <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">Foto do veículo <span className="font-normal text-slate-500">(opcional)</span></p>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                {photoPreview ? (
+                  <div className="relative h-28 w-full overflow-hidden rounded-xl border border-[#d5dfec] bg-slate-50 sm:w-44 dark:border-slate-700 dark:bg-slate-800">
+                    <Image src={photoPreview} alt="Prévia da foto do veículo" fill sizes="176px" unoptimized className="object-cover" />
+                  </div>
+                ) : (
+                  <div className="flex h-28 w-full items-center justify-center rounded-xl border border-dashed border-[#c7d3e2] bg-slate-50 text-slate-400 sm:w-44 dark:border-slate-600 dark:bg-slate-800/60 dark:text-slate-500">
+                    <CarFront className="h-10 w-10" strokeWidth={1.4} aria-hidden="true" />
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-[#c7d3e2] px-4 text-sm font-semibold text-[#14213a] transition-colors hover:bg-slate-50 focus-within:outline-none focus-within:ring-2 focus-within:ring-blue-500 dark:border-slate-600 dark:text-white dark:hover:bg-slate-800">
+                    <ImagePlus className="h-4 w-4" aria-hidden="true" />
+                    {photoPreview ? "Trocar foto" : "Escolher foto"}
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} className="sr-only" aria-label="Escolher foto do veículo" />
+                  </label>
+                  {photoPreview && (
+                    <button type="button" onClick={handleRemovePhoto} className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-600 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:text-slate-300 dark:hover:bg-red-950/30 dark:hover:text-red-400">
+                      <X className="h-4 w-4" aria-hidden="true" /> Remover
+                    </button>
+                  )}
+                  <p className="w-full text-xs text-slate-500 dark:text-slate-400">JPG, PNG ou WEBP · até 5 MB</p>
+                </div>
+              </div>
+              {photoError && <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400">{photoError}</p>}
+            </div>
           </FormSection>
 
           <FormSection
@@ -281,6 +351,15 @@ export function VehicleForm({
                   </p>
                 )}
               </div>
+              <Input
+                label="Consumo médio (km/L)"
+                type="text"
+                inputMode="decimal"
+                placeholder="Ex.: 12,5"
+                className="min-h-12"
+                error={errors.average_consumption_km_l?.message}
+                {...register("average_consumption_km_l")}
+              />
             </div>
           </FormSection>
 
@@ -315,6 +394,28 @@ export function VehicleForm({
                 error={errors.acquisition_date?.message}
                 {...register("acquisition_date")}
               />
+              <div className="relative">
+                <Controller
+                  control={control}
+                  name="purchase_km"
+                  render={({ field }) => (
+                    <Input
+                      label="Hodômetro na compra"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="Ex.: 42.000"
+                      className="min-h-12 pr-14"
+                      error={errors.purchase_km?.message}
+                      value={formatIntegerInput(field.value)}
+                      onChange={(event) => field.onChange(parseIntegerInput(event.target.value) as unknown as number)}
+                      onBlur={field.onBlur}
+                      name={field.name}
+                      ref={field.ref}
+                    />
+                  )}
+                />
+                <span className="pointer-events-none absolute right-4 top-[42px] text-base font-semibold text-slate-500 dark:text-slate-400">km</span>
+              </div>
               <div className="xl:col-span-3">
                 <label htmlFor="vehicle-notes" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                   Observações

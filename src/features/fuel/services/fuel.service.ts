@@ -23,6 +23,36 @@ async function assertVehicleOwnership(vehicleId: string, userId: string) {
 }
 
 export const fuelService = {
+  async getNextOdometerSuggestion(vehicleId: string): Promise<number | null> {
+    const supabase = createClient();
+    const userId = await getCurrentUserId();
+
+    const { data: vehicle, error: vehicleError } = await supabase
+      .from("vehicles")
+      .select("average_consumption_km_l")
+      .eq("id", vehicleId)
+      .eq("user_id", userId)
+      .single();
+
+    if (vehicleError) throw vehicleError;
+    const averageConsumption = vehicle.average_consumption_km_l;
+    if (averageConsumption == null || averageConsumption <= 0) return null;
+
+    const { data: lastFuelLog, error: fuelLogError } = await supabase
+      .from("fuel_logs")
+      .select("odometer_km, liters")
+      .eq("vehicle_id", vehicleId)
+      .order("date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (fuelLogError) throw fuelLogError;
+    if (!lastFuelLog) return null;
+
+    return Math.round(Number(lastFuelLog.odometer_km) + Number(lastFuelLog.liters) * averageConsumption);
+  },
+
   async list(vehicleId?: string): Promise<FuelLogWithVehicle[]> {
     const supabase = createClient();
     const userId = await getCurrentUserId();

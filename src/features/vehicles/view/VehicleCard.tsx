@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight, CarFront, Fuel, Gauge, type LucideIcon } from "lucide-react";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -35,6 +36,14 @@ export function getVehicleColorSwatch(color: string | null) {
 }
 
 export function VehiclePhotoFallback({ vehicle, layout }: { vehicle: Vehicle; layout: VehicleCardLayout }) {
+  if (vehicle.photo_url) {
+    return (
+      <div className={cn("relative w-full overflow-hidden bg-slate-100 dark:bg-slate-800", layout === "featured" ? "aspect-[1.85] lg:aspect-auto lg:min-h-[360px]" : "aspect-[1.9] sm:aspect-[1.75] lg:aspect-[1.45]")}>
+        <Image src={vehicle.photo_url} alt={`Foto do ${vehicle.brand} ${vehicle.model}`} fill sizes={layout === "featured" ? "(max-width: 1024px) 100vw, 45vw" : "(max-width: 768px) 100vw, 33vw"} unoptimized className="object-cover" />
+      </div>
+    );
+  }
+
   return (
     <div
       role="img"
@@ -59,6 +68,7 @@ function VehicleFact({
   color,
   index,
   layout,
+  fullWidth = false,
 }: {
   label: string;
   value: string;
@@ -66,13 +76,14 @@ function VehicleFact({
   color?: string | null;
   index: number;
   layout: VehicleCardLayout;
+  fullWidth?: boolean;
 }) {
   return (
     <div
       className={cn(
         "flex min-w-0 items-center gap-2.5 border-[#dbe3ed] py-3 dark:border-slate-700 md:gap-3.5 md:py-3.5",
-        index % 2 === 0 ? "border-r pr-2.5 md:pr-4" : "pl-2.5 md:pl-4",
-        index < 2 && "border-b",
+        fullWidth ? "col-span-2 border-t" : index % 2 === 0 ? "border-r pr-2.5 md:pr-4" : "pl-2.5 md:pl-4",
+        !fullWidth && index < 2 && "border-b",
       )}
     >
       {Icon ? (
@@ -102,10 +113,18 @@ function VehicleFacts({ vehicle, layout }: { vehicle: Vehicle; layout: VehicleCa
     { label: "Cor", value: vehicle.color || "—", color: vehicle.color },
   ];
 
+  if (vehicle.average_consumption_km_l != null) {
+    facts.push({
+      label: "Consumo médio",
+      value: `${vehicle.average_consumption_km_l.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} km/L`,
+      icon: Gauge,
+    });
+  }
+
   return (
     <dl className="mt-4 grid grid-cols-2 border-t border-[#dbe3ed] dark:border-slate-700 md:mt-5">
       {facts.map((fact, index) => (
-        <VehicleFact key={fact.label} {...fact} index={index} layout={layout} />
+        <VehicleFact key={fact.label} {...fact} index={index} layout={layout} fullWidth={index === facts.length - 1 && facts.length % 2 === 1} />
       ))}
     </dl>
   );

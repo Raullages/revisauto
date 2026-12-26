@@ -33,9 +33,9 @@ export default function EditVehiclePage() {
     );
   }
 
-  const handleSubmit = async (data: VehicleFormData) => {
+  const handleSubmit = async (data: VehicleFormData, photo: File | null, removePhoto: boolean) => {
     try {
-      await mutateAsync({ id: vehicle.id, data });
+      await mutateAsync({ id: vehicle.id, data, photo, removePhoto });
       toast.success("Veículo atualizado!");
       router.push(`/vehicles/${vehicle.id}`);
     } catch {

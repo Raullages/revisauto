@@ -10,9 +10,9 @@ export default function NewVehiclePage() {
   const router = useRouter();
   const { mutateAsync, isPending } = useCreateVehicle();
 
-  const handleSubmit = async (data: VehicleFormData) => {
+  const handleSubmit = async (data: VehicleFormData, photo: File | null) => {
     try {
-      await mutateAsync(data);
+      await mutateAsync({ data, photo });
       toast.success("Veículo cadastrado!");
       router.push("/vehicles");
     } catch (error) {

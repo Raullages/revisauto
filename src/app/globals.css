@@ -45,6 +45,25 @@ input[type="number"] {
   appearance: textfield;
 }
 
+input[type="date"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+input[type="date"]::-webkit-date-and-time-value,
+input[type="date"]::-webkit-datetime-edit {
+  min-width: 0;
+  max-width: 100%;
+}
+
+input[type="date"]::-webkit-date-and-time-value {
+  display: block;
+  width: 100%;
+}
+
 /* iOS safe area helpers */
 @supports (padding-top: env(safe-area-inset-top)) {
   :root {

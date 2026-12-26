@@ -109,6 +109,7 @@ function VehicleAdditionalInfo({ vehicle }: { vehicle: Vehicle }) {
   const extras = [
     { label: "Chassi", value: vehicle.chassis },
     { label: "Renavam", value: vehicle.renavam },
+    { label: "Hodômetro na compra", value: vehicle.purchase_km == null ? null : `${Number(vehicle.purchase_km).toLocaleString("pt-BR")} km` },
     { label: "Observações", value: vehicle.notes },
   ].filter((item): item is { label: string; value: string } => Boolean(item.value?.trim()));
 
@@ -165,6 +166,11 @@ function VehicleDetailsCard({ vehicle }: { vehicle: Vehicle }) {
           </Specification>
           <Specification icon={CalendarDays} label="Data de aquisição" className="col-span-2 lg:col-span-1">
             {acquisitionDate || "—"}
+          </Specification>
+          <Specification icon={Gauge} label="Consumo médio" className="col-span-2 lg:col-span-1">
+            {vehicle.average_consumption_km_l == null
+              ? "—"
+              : `${formatNumber(vehicle.average_consumption_km_l, 2)} km/L`}
           </Specification>
         </dl>
         <VehicleAdditionalInfo vehicle={vehicle} />

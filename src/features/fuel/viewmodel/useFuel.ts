@@ -27,6 +27,14 @@ export function useFuelLog(id: string) {
   });
 }
 
+export function useNextOdometerSuggestion(vehicleId: string, enabled = true) {
+  return useQuery({
+    queryKey: ["fuelOdometerSuggestion", vehicleId],
+    queryFn: () => fuelService.getNextOdometerSuggestion(vehicleId),
+    enabled: Boolean(vehicleId) && enabled,
+  });
+}
+
 export function useCreateFuelLog() {
   const queryClient = useQueryClient();
 
@@ -35,6 +43,8 @@ export function useCreateFuelLog() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["fuelLogs"] });
       queryClient.invalidateQueries({ queryKey: ["fuelStats"] });
+      queryClient.invalidateQueries({ queryKey: ["vehicles"] });
+      queryClient.invalidateQueries({ queryKey: ["fuelOdometerSuggestion"] });
     },
   });
 }
@@ -48,6 +58,8 @@ export function useUpdateFuelLog() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["fuelLogs"] });
       queryClient.invalidateQueries({ queryKey: ["fuelStats"] });
+      queryClient.invalidateQueries({ queryKey: ["vehicles"] });
+      queryClient.invalidateQueries({ queryKey: ["fuelOdometerSuggestion"] });
     },
   });
 }
@@ -60,6 +72,8 @@ export function useDeleteFuelLog() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["fuelLogs"] });
       queryClient.invalidateQueries({ queryKey: ["fuelStats"] });
+      queryClient.invalidateQueries({ queryKey: ["vehicles"] });
+      queryClient.invalidateQueries({ queryKey: ["fuelOdometerSuggestion"] });
     },
   });
 }

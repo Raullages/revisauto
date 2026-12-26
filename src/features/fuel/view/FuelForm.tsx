@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Fuel, SlidersHorizontal, Zap } from "lucide-react";
+import { ArrowLeft, Calculator, Fuel, SlidersHorizontal, Zap } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -12,6 +12,7 @@ import { FormSection } from "@/components/forms/FormSection";
 import { Input } from "@/components/ui/Input";
 import { MobileFormSubmitBar } from "@/components/layout/MobileFormSubmitBar";
 import { useVehicles } from "@/features/vehicles/viewmodel/useVehicles";
+import { useNextOdometerSuggestion } from "../viewmodel/useFuel";
 import { fuelSchema, type FuelFormData } from "../model/schemas";
 import type { FuelLog } from "../model/types";
 import {
@@ -86,8 +87,11 @@ export function FuelForm({
   const { data: vehicles } = useVehicles();
   const [optionalOpen, setOptionalOpen] = useState(() => Boolean(defaultValues?.gas_station || defaultValues?.notes));
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [odometerWasEdited, setOdometerWasEdited] = useState(false);
   const [litersDraft, setLitersDraft] = useState(() => formatLiters(defaultValues?.liters));
   const isSubmittingRef = useRef(false);
+  const lastPrefilledVehicleId = useRef<string | null>(null);
+  const isEditing = Boolean(defaultValues?.id);
 
   const {
     control,
@@ -125,10 +129,12 @@ export function FuelForm({
   });
 
   const watchedVehicleId = useWatch({ control, name: "vehicle_id" });
+  const watchedOdometer = useWatch({ control, name: "odometer_km" });
   const watchedLiters = useWatch({ control, name: "liters" });
   const watchedTotalCost = useWatch({ control, name: "total_cost" });
-  const previousVehicleId = useRef(watchedVehicleId);
   const selectedVehicle = vehicles?.find((vehicle) => vehicle.id === watchedVehicleId);
+  const odometerSuggestionQuery = useNextOdometerSuggestion(watchedVehicleId ?? "", !isEditing);
+  const suggestedOdometer = odometerSuggestionQuery.data ?? null;
   const litersRegistration = register("liters");
   const hasOptionalErrors = Boolean(errors.gas_station || errors.notes);
   const busy = loading || isSubmitting;
@@ -147,12 +153,24 @@ export function FuelForm({
   }, [defaultValues?.vehicle_id, setValue, vehicles, watchedVehicleId]);
 
   useEffect(() => {
-    if (!watchedVehicleId || watchedVehicleId === previousVehicleId.current) return;
-    const vehicle = vehicles?.find((item) => item.id === watchedVehicleId);
-    if (!vehicle) return;
-    previousVehicleId.current = watchedVehicleId;
-    setValue("odometer_km", vehicle.current_km, { shouldDirty: false, shouldValidate: true });
-  }, [setValue, vehicles, watchedVehicleId]);
+    if (isEditing) return;
+    if (!selectedVehicle) {
+      lastPrefilledVehicleId.current = null;
+      return;
+    }
+    if (lastPrefilledVehicleId.current === selectedVehicle.id) return;
+    lastPrefilledVehicleId.current = selectedVehicle.id;
+    setOdometerWasEdited(false);
+    setValue("odometer_km", selectedVehicle.current_km, { shouldDirty: false, shouldValidate: true });
+  }, [isEditing, selectedVehicle, setValue]);
+
+  useEffect(() => {
+    if (isEditing || !selectedVehicle || odometerWasEdited || !odometerSuggestionQuery.isFetched) return;
+    setValue("odometer_km", suggestedOdometer ?? selectedVehicle.current_km, {
+      shouldDirty: false,
+      shouldValidate: true,
+    });
+  }, [isEditing, odometerWasEdited, odometerSuggestionQuery.isFetched, selectedVehicle, setValue, suggestedOdometer]);
 
   useEffect(() => {
     if (hasOptionalErrors) setOptionalOpen(true);
@@ -213,8 +231,8 @@ export function FuelForm({
               />
             )}
           >
-            <div className="grid grid-cols-1 gap-x-5 gap-y-5 min-[380px]:grid-cols-2 md:gap-x-6 md:gap-y-6 xl:grid-cols-3">
-              <div className="min-w-0 min-[380px]:col-span-2 xl:col-span-1">
+            <div className="grid grid-cols-1 items-start gap-x-5 gap-y-5 sm:grid-cols-2 md:gap-x-6 md:gap-y-6 xl:grid-cols-3">
+              <div className="min-w-0 sm:col-span-2 xl:col-span-1">
                 <label htmlFor="fuel-vehicle" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Veículo *</label>
                 <select
                   id="fuel-vehicle"
@@ -229,7 +247,15 @@ export function FuelForm({
                 {errors.vehicle_id?.message && <p id="fuel-vehicle-error" role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.vehicle_id.message}</p>}
               </div>
 
-              <Input label="Data *" type="date" className="min-h-12" error={errors.date?.message} {...register("date")} />
+              <div className="min-w-0">
+                <Input
+                  label="Data *"
+                  type="date"
+                  className="min-h-12"
+                  error={errors.date?.message}
+                  {...register("date")}
+                />
+              </div>
 
               <div className="relative min-w-0">
                 <Controller
@@ -243,17 +269,54 @@ export function FuelForm({
                     className="min-h-12 pr-14"
                     error={errors.odometer_km?.message}
                     value={formatIntegerInput(field.value)}
-                    onChange={(event) => field.onChange(parseIntegerInput(event.target.value) as unknown as number)}
+                    onChange={(event) => {
+                      setOdometerWasEdited(true);
+                      field.onChange(parseIntegerInput(event.target.value) as unknown as number);
+                    }}
                     onBlur={field.onBlur}
                     name={field.name}
                     ref={field.ref}
                   />}
                 />
                 <span className="pointer-events-none absolute right-4 top-[38px] text-base font-semibold text-slate-500 dark:text-slate-400">km</span>
-                {selectedVehicle && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">KM atual: {selectedVehicle.current_km.toLocaleString("pt-BR")} km</p>}
+                {selectedVehicle && !isEditing && (
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    Última leitura real: {selectedVehicle.current_km.toLocaleString("pt-BR")} km
+                  </p>
+                )}
+                {!isEditing && odometerSuggestionQuery.isFetching && selectedVehicle && (
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Calculando estimativa…</p>
+                )}
+                {!isEditing && suggestedOdometer != null && selectedVehicle && (
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-blue-50/80 px-2.5 py-2 text-xs text-slate-700 dark:bg-blue-950/35 dark:text-slate-300">
+                    <p className="flex min-w-0 items-start gap-1.5">
+                      <Calculator className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+                      <span>
+                        Próxima sugestão: <strong className="tabular-nums">{suggestedOdometer.toLocaleString("pt-BR")} km</strong>. Confira no painel.
+                      </span>
+                    </p>
+                    {odometerWasEdited && Number(watchedOdometer) !== suggestedOdometer && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setValue("odometer_km", suggestedOdometer, { shouldDirty: true, shouldValidate: true });
+                          setOdometerWasEdited(false);
+                        }}
+                        className="min-h-8 shrink-0 rounded-md px-2 font-semibold text-blue-700 hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-blue-300 dark:hover:bg-blue-900/50"
+                      >
+                        Usar estimativa
+                      </button>
+                    )}
+                  </div>
+                )}
+                {!isEditing && odometerSuggestionQuery.isError && selectedVehicle && (
+                  <p role="status" className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                    Não foi possível calcular uma estimativa. Confira a leitura no painel do veículo.
+                  </p>
+                )}
               </div>
 
-              <div className="min-w-0 min-[380px]:col-span-2 xl:col-span-1">
+              <div className="min-w-0 sm:col-span-2 xl:col-span-1">
                 <label htmlFor="fuel-type" className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Combustível *</label>
                 <select
                   id="fuel-type"
@@ -316,7 +379,7 @@ export function FuelForm({
               />
 
               {pricePerLiter != null && Number.isFinite(pricePerLiter) && (
-                <div className="flex items-center gap-2.5 rounded-xl bg-blue-50/80 px-3 py-2.5 text-sm text-slate-700 dark:bg-blue-950/35 dark:text-slate-300 min-[380px]:col-span-2 xl:col-span-3">
+                <div className="flex items-center gap-2.5 rounded-xl bg-blue-50/80 px-3 py-2.5 text-sm text-slate-700 dark:bg-blue-950/35 dark:text-slate-300 sm:col-span-2 xl:col-span-3">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-blue-600 dark:bg-slate-900 dark:text-blue-400"><Zap className="h-4 w-4" aria-hidden="true" /></span>
                   <span>Preço por litro</span>
                   <strong className="ml-auto text-base font-bold tabular-nums text-blue-700 dark:text-blue-300">{pricePerLiter.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}/L</strong>

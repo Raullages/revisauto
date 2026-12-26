@@ -9,6 +9,10 @@ export interface Vehicle {
   color: string | null;
   fuel: string | null;
   current_km: number;
+  average_consumption_km_l: number | null;
+  photo_path: string | null;
+  photo_url?: string | null;
+  purchase_km: number | null;
   chassis: string | null;
   renavam: string | null;
   acquisition_date: string | null;
