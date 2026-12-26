@@ -10,7 +10,7 @@ import { useNotifications } from "@/features/notifications/viewmodel/useNotifica
 import { useVehicles } from "@/features/vehicles/viewmodel/useVehicles";
 
 function VehiclePageHeading() {
-  const { data: vehicles, isLoading } = useVehicles();
+  const { data: vehicles, isLoading } = useVehicles(true);
   const count = vehicles?.length ?? 0;
 
   return (

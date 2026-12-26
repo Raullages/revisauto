@@ -151,21 +151,21 @@ export const authService = {
 
   async syncSession(): Promise<Session | null> {
     const session = await getStableSession();
+    const isNative = Capacitor.isNativePlatform();
 
     if (!session) {
-      if (Capacitor.isNativePlatform()) {
+      if (isNative) {
         await clearNativeSession();
+        await clearServerSession();
       }
-
-      await clearServerSession();
       return null;
     }
 
-    if (Capacitor.isNativePlatform()) {
+    if (isNative) {
       await saveNativeSession(session);
+      await syncServerSession(session.access_token, session.refresh_token);
     }
 
-    await syncServerSession(session.access_token, session.refresh_token);
     return session;
   },
 

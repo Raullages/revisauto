@@ -5,6 +5,7 @@ import type { VehicleFormData } from "../model/schemas";
 
 type VehicleRow = Database["public"]["Tables"]["vehicles"]["Row"];
 type VehicleWithPhoto = VehicleRow & { photo_url: string | null };
+type VehicleListRow = VehicleRow & { photo_url?: string | null };
 
 const PHOTO_BUCKET = "attachments";
 const PHOTO_SIGNED_URL_TTL_SECONDS = 60 * 60;
@@ -53,7 +54,7 @@ async function withPhotoUrl(vehicle: VehicleRow): Promise<VehicleWithPhoto> {
 }
 
 export const vehicleService = {
-  async list(): Promise<VehicleRow[]> {
+  async list(includePhotos = false): Promise<VehicleListRow[]> {
     const supabase = createClient();
     const userId = await getCurrentUserId();
 
@@ -64,6 +65,7 @@ export const vehicleService = {
       .order("created_at", { ascending: false });
 
     if (error) throw error;
+    if (!includePhotos) return data;
     return Promise.all(data.map(withPhotoUrl));
   },
 

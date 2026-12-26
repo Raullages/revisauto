@@ -12,7 +12,7 @@ const newVehicleAction = [
 ];
 
 export default function VehiclesPage() {
-  const { data: vehicles, isLoading } = useVehicles();
+  const { data: vehicles, isLoading } = useVehicles(true);
   const count = vehicles?.length ?? 0;
 
   return (

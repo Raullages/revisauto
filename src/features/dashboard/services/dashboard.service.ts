@@ -1,9 +1,7 @@
-import { vehicleService } from "@/features/vehicles/services/vehicle.service";
 import { maintenanceService } from "@/features/maintenances/services/maintenance.service";
 import type { MaintenanceWithRelations } from "@/features/maintenances/model/types";
 
 export interface DashboardData {
-  totalVehicles: number;
   totalMaintenances: number;
   pendingCount: number;
   alertCount: number;
@@ -40,10 +38,9 @@ function daysFromNow(dateStr: string): number {
 
 export const dashboardService = {
   async getData(vehicleId?: string): Promise<DashboardData> {
-    const [vehicles, maintenances] = await Promise.all([
-      vehicleService.list(),
-      vehicleId ? maintenanceService.listByVehicle(vehicleId) : maintenanceService.list(),
-    ]);
+    const maintenances = vehicleId
+      ? await maintenanceService.listByVehicle(vehicleId)
+      : await maintenanceService.list();
 
     const { start: monthStart, end: monthEnd } = getMonthRange();
     const { start: yearStart, end: yearEnd } = getYearRange();
@@ -112,7 +109,6 @@ export const dashboardService = {
       });
 
     return {
-      totalVehicles: vehicles.length,
       totalMaintenances: maintenances.length,
       pendingCount: maintenances.filter((m) => m.status === "pending").length,
       alertCount,

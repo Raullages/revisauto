@@ -4,10 +4,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { vehicleService } from "../services/vehicle.service";
 import type { VehicleFormData } from "../model/schemas";
 
-export function useVehicles() {
+export function useVehicles(includePhotos = false) {
   return useQuery({
-    queryKey: ["vehicles"],
-    queryFn: () => vehicleService.list(),
+    queryKey: ["vehicles", { includePhotos }],
+    queryFn: () => vehicleService.list(includePhotos),
   });
 }
 
