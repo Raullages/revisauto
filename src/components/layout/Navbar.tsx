@@ -8,6 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "@/hooks/useTheme";
 import { useNotifications } from "@/features/notifications/viewmodel/useNotifications";
 import { useVehicles } from "@/features/vehicles/viewmodel/useVehicles";
+import { AndroidInstallButton } from "@/components/layout/AndroidInstallButton";
 
 function VehiclePageHeading() {
   const { data: vehicles, isLoading } = useVehicles(true);
@@ -139,6 +140,7 @@ export function Navbar() {
         )}
 
         <div className="ml-auto flex items-center gap-2.5 md:gap-4">
+          <AndroidInstallButton />
           {isVehicles && (
             <Link
               href="/vehicles/new"
