@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getNearbyFuelStations } from "@/lib/fuel-stations";
 import { getDistanceInMeters } from "@/lib/geo";
 
-const MIN_STOPPED_SECONDS = 90;
+const MIN_STOPPED_SECONDS = 60;
 const MAX_ACCURACY_METERS = 100;
 const STATION_RADIUS_METERS = 120;
 const RECENT_FUEL_HOURS = 3;

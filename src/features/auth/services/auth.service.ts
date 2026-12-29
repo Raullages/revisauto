@@ -84,6 +84,16 @@ async function clearServerSession() {
   });
 }
 
+async function persistSession(session: Session | null) {
+  if (!session) return;
+
+  if (Capacitor.isNativePlatform()) {
+    await saveNativeSession(session);
+  }
+
+  await syncServerSession(session.access_token, session.refresh_token);
+}
+
 export const authService = {
   async signUp(email: string, password: string, fullName: string) {
     const supabase = createClient();
@@ -107,14 +117,29 @@ export const authService = {
     });
     if (error) throw error;
 
-    if (data.session) {
-      if (Capacitor.isNativePlatform()) {
-        await saveNativeSession(data.session);
-      }
+    await persistSession(data.session);
 
-      await syncServerSession(data.session.access_token, data.session.refresh_token);
+    return data;
+  },
+
+  async verifyCurrentPassword(email: string, password: string, expectedUserId: string) {
+    const supabase = createClient();
+    const { data: currentData, error: currentError } = await supabase.auth.getUser();
+    if (currentError) throw currentError;
+    if (!currentData.user || currentData.user.id !== expectedUserId) {
+      throw new Error("Sua sessão expirou. Entre novamente para alterar a senha.");
+    }
+    if (currentData.user.email?.toLowerCase() !== email.toLowerCase()) {
+      throw new Error("O e-mail da sessão não corresponde a esta conta. Entre novamente.");
     }
 
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    if (data.user.id !== expectedUserId) {
+      throw new Error("Não foi possível confirmar a senha desta conta.");
+    }
+
+    await persistSession(data.session);
     return data;
   },
 
@@ -142,6 +167,13 @@ export const authService = {
     const supabase = createClient();
     const { data, error } = await supabase.auth.updateUser({ password });
     if (error) throw error;
+
+    const { data: sessionData, error: sessionError } = await supabase.auth.refreshSession();
+    if (sessionError) {
+      throw new Error("A senha foi alterada, mas não foi possível atualizar sua sessão. Entre novamente.");
+    }
+    await persistSession(sessionData.session);
+
     return data;
   },
 

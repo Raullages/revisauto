@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { loginSchema, type LoginFormData } from "@/features/auth/model/schemas";
@@ -15,6 +15,7 @@ export default function LoginPageClient() {
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { signIn, syncSession } = useAuthViewModel();
 
   const {
@@ -24,6 +25,12 @@ export default function LoginPageClient() {
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
   });
+
+  useEffect(() => {
+    if (searchParams.get("password-reset") === "sent") {
+      toast.success("Confira seu e-mail para redefinir a senha.");
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     let active = true;

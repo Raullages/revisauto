@@ -13,8 +13,9 @@ export default function ProtectedLayout({ children }: { children: ReactNode }) {
   const isVehicleDetail = pathname !== "/vehicles/new" && /^\/vehicles\/[^/]+$/.test(pathname);
   const isMaintenanceDetail = pathname !== "/maintenances/new" && /^\/maintenances\/[^/]+$/.test(pathname);
   const isFuelDetail = /^\/fuel\/[^/]+$/.test(pathname) && !["/fuel/new", "/fuel/nearby", "/fuel/calculator", "/fuel/reports"].includes(pathname);
+  const isFuelModule = pathname === "/fuel" || pathname.startsWith("/fuel/");
   const isProtectedForm = pathname === "/vehicles/new" || /^\/vehicles\/[^/]+\/edit$/.test(pathname) || pathname === "/maintenances/new" || /^\/maintenances\/[^/]+\/edit$/.test(pathname) || pathname === "/fuel/new" || /^\/fuel\/[^/]+\/edit$/.test(pathname);
-  const isWideSurface = pathname === "/dashboard" || pathname === "/vehicles" || pathname === "/maintenances" || pathname === "/fuel" || pathname === "/profile" || isProtectedForm || isVehicleDetail || isMaintenanceDetail || isFuelDetail;
+  const isWideSurface = pathname === "/dashboard" || pathname === "/vehicles" || pathname === "/maintenances" || isFuelModule || pathname === "/profile" || isProtectedForm || isVehicleDetail || isMaintenanceDetail || isFuelDetail;
 
   return (
     <AuthGuard>

@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { FuelModuleTabs, FuelPremiumMenu } from "@/features/fuel/view/FuelModuleNavigation";
 import { isPremiumTier } from "@/features/billing/model/plans";
 import { useCurrentPlan } from "@/features/billing/viewmodel/useBilling";
 import { requestCurrentPosition } from "@/lib/mobile/reminder";
@@ -265,15 +264,9 @@ export default function NearbyFuelStationsPage() {
 
   return (
     <div className="space-y-4 pb-6 md:space-y-5 md:pb-0">
-      <div className="flex items-center justify-between gap-3 xl:hidden">
-        <h1 className="min-w-0 text-[1.8rem] font-bold leading-tight tracking-[-0.025em] text-[#101d35] dark:text-white md:hidden">Postos próximos</h1>
-        <span className="hidden min-w-0 flex-1 md:block" />
-        <FuelPremiumMenu activeHref="/fuel/nearby" />
+      <div className="md:hidden">
+        <h1 className="min-w-0 text-[1.8rem] font-bold leading-tight tracking-[-0.025em] text-[#101d35] dark:text-white">Postos próximos</h1>
       </div>
-
-      <Card className="hidden overflow-hidden rounded-[18px] border-[#d5dfec] bg-white dark:border-slate-700 dark:bg-slate-900 xl:block">
-        <div className="px-1 pt-1"><FuelModuleTabs activeHref="/fuel/nearby" /></div>
-      </Card>
 
       {loadingPlan ? (
         <NearbyStationsSkeleton />

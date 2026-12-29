@@ -28,6 +28,16 @@ export function useAuthViewModel() {
     }
   }, []);
 
+  const verifyCurrentPassword = useCallback(async (email: string, password: string, userId: string) => {
+    try {
+      const result = await authService.verifyCurrentPassword(email, password, userId);
+      return { success: true, data: result };
+    } catch (error) {
+      const authError = error as AuthError;
+      return { success: false, error: authError.message || "Não foi possível confirmar sua senha" };
+    }
+  }, []);
+
   const signOut = useCallback(async () => {
     try {
       await authService.signOut();
@@ -68,5 +78,5 @@ export function useAuthViewModel() {
     }
   }, []);
 
-  return { signUp, signIn, signOut, resetPassword, updatePassword, syncSession };
+  return { signUp, signIn, verifyCurrentPassword, signOut, resetPassword, updatePassword, syncSession };
 }

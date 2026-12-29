@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Calculator, CarFront, ChartNoAxesColumnIncreasing, Cog, Fuel, Grid2X2, Home, LogOut, MapPin, Moon, Sun, UserRound } from "lucide-react";
+import { CarFront, Cog, Fuel, Grid2X2, Home, LogOut, MapPin, Moon, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useDashboard } from "@/features/dashboard/viewmodel/useDashboard";
@@ -19,12 +19,10 @@ const primaryNavigation = [
 const extraNavigation = [
   { label: "Abastecimentos", href: "/fuel", icon: Fuel },
   { label: "Postos próximos", href: "/fuel/nearby", icon: MapPin },
-  { label: "Calculadora", href: "/fuel/calculator", icon: Calculator },
-  { label: "Relatórios", href: "/fuel/reports", icon: ChartNoAxesColumnIncreasing },
   { label: "Perfil", href: "/profile", icon: UserRound },
 ];
 
-const fuelSubItems = extraNavigation.slice(0, 4).map(({ label, href }) => ({ label, href }));
+const fuelSubItems = extraNavigation.slice(0, 2).map(({ label, href }) => ({ label, href }));
 
 export function BottomNav() {
   const pathname = usePathname();
@@ -56,7 +54,7 @@ export function BottomNav() {
             compact
             onNavigate={() => setIsMoreOpen(false)}
           />
-          {extraNavigation.slice(4).map((item) => {
+          {extraNavigation.slice(2).map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
 

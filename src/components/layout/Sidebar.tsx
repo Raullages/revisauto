@@ -27,8 +27,6 @@ const navigation = [
 const fuelSubItems = [
   { label: "Abastecimentos", href: "/fuel" },
   { label: "Postos próximos", href: "/fuel/nearby" },
-  { label: "Calculadora", href: "/fuel/calculator" },
-  { label: "Relatórios", href: "/fuel/reports" },
 ];
 
 export function Sidebar() {

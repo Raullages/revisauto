@@ -7,7 +7,7 @@ function isSubmenuItemActive(item: SubmenuItem, pathname: string) {
   if (item.href === "/fuel") {
     return pathname === "/fuel" || (
       pathname.startsWith("/fuel/") &&
-      !["/fuel/nearby", "/fuel/calculator", "/fuel/reports"].some((route) => pathname.startsWith(route))
+      !pathname.startsWith("/fuel/nearby")
     );
   }
 

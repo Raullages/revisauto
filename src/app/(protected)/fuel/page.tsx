@@ -21,7 +21,6 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
 import { MobileActionBar } from "@/components/layout/MobileActionBar";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { FuelModuleTabs, FuelPremiumMenu } from "@/features/fuel/view/FuelModuleNavigation";
 import type { FuelLogWithVehicle } from "@/features/fuel/model/types";
 import type { Vehicle } from "@/features/vehicles/model/types";
 
@@ -245,14 +244,11 @@ export default function FuelPage() {
 
   return (
     <div className="space-y-4 pb-24 md:space-y-5 md:pb-0">
-      <div className="flex items-center justify-between gap-3 xl:hidden">
-        <h1 className="min-w-0 text-[2rem] font-bold leading-tight tracking-[-0.025em] text-[#101d35] dark:text-white md:hidden">Abastecimentos</h1>
-        <span className="hidden min-w-0 flex-1 md:block" />
-        <FuelPremiumMenu activeHref="/fuel" />
+      <div className="md:hidden">
+        <h1 className="min-w-0 text-[2rem] font-bold leading-tight tracking-[-0.025em] text-[#101d35] dark:text-white">Abastecimentos</h1>
       </div>
 
       <Card className="overflow-hidden rounded-[18px] border-[#d5dfec] bg-white dark:border-slate-700 dark:bg-slate-900">
-        <div className="hidden px-1 pt-1 xl:block"><FuelModuleTabs activeHref="/fuel" /></div>
         <CardBody className="space-y-3 p-3 sm:p-4 xl:p-5">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
             <VehicleFilter vehicles={vehicleList} value={vehicleFilter} onChange={setVehicleFilter} />

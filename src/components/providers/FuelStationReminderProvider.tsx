@@ -14,7 +14,7 @@ import {
 const MIN_STOP_RADIUS_METERS = 30;
 const RESET_STOP_RADIUS_METERS = 50;
 const MAX_ACCURACY_METERS = 100;
-const MIN_STOPPED_SECONDS = 90;
+const MIN_STOPPED_SECONDS = 60;
 const MOVING_SPEED_MPS = 1.5;
 
 type StopCandidate = {
